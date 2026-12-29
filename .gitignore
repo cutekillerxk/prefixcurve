@@ -1,0 +1,7 @@
+dist/
+node_modules/
+*.tgz
+*.zip
+.cache/
+.DS_Store
+playwright-report/
