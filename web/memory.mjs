@@ -1,6 +1,7 @@
 import { configLimit, fromGiB, kvLayout, parseLayout, presets } from './lib/kv.mjs';
 import { measure } from './lib/profile.mjs';
 import { fmt, l } from './copy.mjs';
+import { readSelected } from './read-file.mjs';
 
 const el = id => document.getElementById(id);
 const size = bytes => {
@@ -64,7 +65,8 @@ export function memoryTool(getProfile, setCapacity) {
     if (!selected) return;
     if (selected.size > configLimit) return invalid(l('File exceeds 1 MiB.', '文件超过 1 MiB。'));
     try {
-      const text = await selected.text();
+      const bytes = await readSelected(selected, () => ticket === revision);
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
       if (ticket !== revision) return;
       custom = parseLayout(text);
       calculate();

@@ -4,6 +4,8 @@
 
 [打开中文版演示](https://cutekillerxk.github.io/prefixcurve/?lang=zh) · [下载离线 HTML](https://github.com/cutekillerxk/prefixcurve/releases/latest/download/prefixcurve.html) · [English](README.md) · [计算模型](docs/model.md) · [复现实验](docs/benchmark.md)
 
+[把工单编号换个位置](https://cutekillerxk.github.io/prefixcurve/?lang=zh#chat)。8 条虚构请求，输入总量同为 792 个 token。每块 16 个 token，保留 4 块时，编号放在固定说明前只能复用 0 个 token，放在说明后能复用 448 个。可以在网页上改变块长和预算，观察原因。
+
 [![交互式容量曲线与相同总预算下的路由比较](docs/profiler-zh.png)](https://cutekillerxk.github.io/prefixcurve/?lang=zh)
 
 ## 用一个问题试试
@@ -30,6 +32,25 @@ node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --explain
 
 共 6 次请求、45 个输入 token。每副本 2 块时可复用 8 个，增加到 3 块时可复用 12 个。查看第 4 次请求，会看到第 2 个块需要至少 3 个缓存位。第 2 次请求换了副本，第 6 次请求则因为要重算末尾 token 而达到查找上限。
 
+## 定位两条请求从哪里开始不同
+
+```sh
+node cli.mjs examples/small.jsonl --block-size 4 --capacity 2 --compare 1,2 --explain
+```
+
+第 1、2 条请求的前 8 个 token 一样，第 9 个开始不同。理论上能共享两块，但它们被分给了不同副本。`--compare` 按文件里的非空请求从 1 开始编号，按参照请求、候选请求的顺序给出首个差异位置和变化的隔离字段名。`--explain` 则解释给定容量下的逐请求回放。[字段说明](docs/compare.md)。
+
+**手里只有聊天请求？** 可选的 `--tokenizer` 模式会在本机读取可信的分词器目录，支持纯文本的 `messages` 和批量请求的 `body.messages`。准备 Node 20+、Python 3.10+，在独立 Python 环境中运行下列命令。前两条需联网，分词和分析可断网运行。
+
+```sh
+python -m pip install transformers==5.20.2 tokenizers==0.23.3 jinja2==3.1.6
+hf download Qwen/Qwen2.5-7B-Instruct config.json tokenizer_config.json tokenizer.json --revision a09a35458c702b33eeacc393d103063234e8bc28 --local-dir .cache/qwen25
+node cli.mjs examples/chat-late.jsonl --tokenizer .cache/qwen25 --block-size 16 --capacity 2,8 --compare 1,2 --json
+python scripts/verify_chat.py .cache/qwen25
+```
+
+只下载配置和分词文件。命令行仅在分词全部成功后才输出结果，不生成中间轨迹文件。请使用与部署一致的分词器和聊天模板。工具、图片、自定义模板参数和截断等场景请提供实际的 token ID。移动指令位置可能影响回答质量，需要另行评测。[输入约束与两份实验](docs/chat.md)。
+
 ## 分析自己的数据
 
 按到达顺序每行写一条 JSON。整份文件只用一种表示。
@@ -44,7 +65,7 @@ node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --explain
 - `--route recorded` 按 `replica` 记录路由，省略副本时默认为 0。`--route pooled` 合并缓存，`--route 4` 用四副本轮询。容量参数指每个副本的块数。
 - 用 `--kv-layout qwen2.5-7b --kv-gib 8` 替代 `--capacity`。布局也可选 `qwen3-8b` 或本地 `config.json` 路径。限普通全注意力、K/V 等维的 Llama、Qwen2、Qwen3 文本配置。滑动窗口、混合注意力、MLA、量化 KV、跨卡分片请直接使用运行时块数。
 - `--json` 输出机器可读报告。`--explain` 和 `--min-reuse 25` 都使用第一个容量。复用率低于 25% 时示例门槛返回退出码 1，输入错误返回 2，正常返回 0。
-- `node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --csv > curve.csv` 导出零容量、每个复用率变化点和指定容量的汇总数据。列与网页导出一致。`--csv` 不能和 `--json` 或 `--explain` 同时使用。
+- `node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --csv > curve.csv` 导出零容量、每个复用率变化点和指定容量的汇总数据。列与网页导出一致。`--csv` 不能和 `--json`、`--compare` 或 `--explain` 同时使用。
 
 将上面两行保存为 `trace.jsonl`，执行 `node cli.mjs trace.jsonl --block-size 4 --capacity 512 --min-reuse 25`，共 10 个 token，其中 4 个复用，40% 通过门槛。若每块为 16 个 token，两行都不足整块。
 

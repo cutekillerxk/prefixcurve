@@ -115,6 +115,30 @@ textarea { resize: vertical; font-family: Consolas, monospace; font-size: 14px }
 #memoryResult.invalid { background: #fff2ec; color: #943414 }
 #memoryResult.invalid strong { font-size: 15px; color: inherit }
 #memoryResult span:empty { display: none }
+.trace-actions { display: flex; gap: 12px; align-items: stretch }
+#openChat { border: 1px solid #b9ccc2; border-radius: 9px; background: #fff; color: #164f40; font-size: 15px; padding: 10px 15px; white-space: nowrap }
+#openChat:hover { background: #e6f5ed }
+.chat-guide { font-size: 14px; display: inline-block; margin: 0 0 14px }
+#chat { width: min(94vw, 590px) }
+.chat-params { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end; margin-bottom: 14px }
+.chat-params label { margin: 4px 0; min-width: 0 }
+.chat-params select { display: block; margin-top: 7px }
+#chatCases { display: grid; gap: 10px }
+.case { border: 1px solid var(--line); background: #fafbf9; border-radius: 12px; padding: 15px 17px; font-variant-numeric: tabular-nums }
+.case-label, .case-result, .prompt-order { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.case h3 { margin: 0; font-size: 16px; font-weight: 650 }
+.case strong { color: #075c49; font-size: 21px; font-weight: 650; letter-spacing: -.02em }
+.prompt-order { margin: 10px 0 7px; gap: 4px }
+.prompt-order span { font-size: 13px; font-weight: 580; display: block; text-align: center; padding: 7px 10px; border-radius: 5px }
+.variable { background: #ffe6c5; color: #73420c }
+.stable { flex: 1; background: #dcebe6; color: #254d40 }
+.case p { margin: 7px 0 10px; font-size: 14px }
+.case-result { font-size: 13px; color: #39594f }
+.case-bar { height: 8px; flex: 1; border-radius: 4px; background: #d6e2dd; overflow: hidden }
+.case-bar div { height: 100%; background: var(--green) }
+#chatConclusion { color: #254c3d }
+#chat .chat-model { font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 6px }
+#chat a { font-size: 14px }
 [hidden] { display: none !important }
 :lang(zh) { letter-spacing: normal }
 @media(max-width: 970px) {
@@ -133,6 +157,8 @@ textarea { resize: vertical; font-family: Consolas, monospace; font-size: 14px }
   .heading { margin: 24px 0 18px; align-items: start; gap: 14px; flex-direction: column }
   .heading p { font-size: 15px; margin-top: 4px }
   .primary { padding: 11px 14px; font-size: 14px }
+  #openChat { padding: 9px 12px; font-size: 14px }
+  .trace-actions { gap: 9px; flex-wrap: wrap }
   .toolbar { margin-bottom: 12px; gap: 9px }
   .switch { width: 100% }
   .switch button { font-size: 13px; padding: 8px; flex: 1 0 auto }
@@ -153,6 +179,14 @@ textarea { resize: vertical; font-family: Consolas, monospace; font-size: 14px }
   footer { gap: 4px }
 }
 @media(max-width: 450px) {
+  #chat { padding: 16px }
+  #chat h2 { font-size: 20px }
+  #chat p { font-size: 14px }
+  .chat-params { gap: 8px }
+  .chat-params label { font-size: 13px }
+  .case { padding: 12px }
+  .prompt-order span { font-size: 12px; padding: 7px 5px }
+  .case-result { gap: 6px; font-size: 12px }
   nav { gap: 11px }
   nav .plain { font-size: 13px }
   .panel { padding: 16px }
@@ -168,6 +202,7 @@ textarea { resize: vertical; font-family: Consolas, monospace; font-size: 14px }
   .compare td:first-child { overflow-wrap: anywhere }
 }
 @media(max-width: 400px) {
+  #open, #openChat { font-size: 13px; padding: 10px 9px }
   .settings { display: flex }
   .settings label { margin-top: 10px }
   #tokenCost { display: block }

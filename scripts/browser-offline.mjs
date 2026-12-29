@@ -20,6 +20,11 @@ try {
   await page.goto(file.href + '?lang=zh');
   assert.equal(await page.textContent('#percent'), '35.25%');
   assert.match(await page.textContent('h1'), /缓存/);
+  await page.click('#openChat');
+  assert.deepEqual(await page.locator('#chatCases strong').allTextContents(), ['0.00%', '56.57%']);
+  await page.selectOption('#chatLimit', '32');
+  assert.match(await page.innerText('#chatCases'), /224 \/ 792/);
+  await page.keyboard.press('Escape');
   await page.click('#convert');
   assert.match(await page.textContent('#blockResult'), /292 块/);
   await page.selectOption('#layout', 'qwen3-8b');
@@ -69,7 +74,7 @@ try {
   await page.fill('#capacity', '3');
   assert.equal(await page.textContent('#percent'), '26.67%');
   assert.deepEqual(unexpected, []);
-  console.log(engine + ' passed offline samples, file import, worker retry and CSV parity with no HTTP requests.');
+  console.log(engine + ' passed offline samples, chat experiment, file import, worker retry and CSV parity with no HTTP requests.');
 } finally {
   await browser.close();
 }

@@ -29,6 +29,32 @@ try {
   page.on('pageerror', e => unexpected.push(e.message));
   await page.goto(url, { waitUntil: 'networkidle' });
   assert.equal(await page.textContent('#percent'), '35.25%');
+  await page.click('#openChat');
+  for (const size of [8, 16, 32, 64, 128]) {
+    for (const limit of [0, 16, 32, 64, 128]) {
+      await page.selectOption('#chatBlock', String(size));
+      await page.selectOption('#chatLimit', String(limit));
+      const hits = Math.floor(Math.min(78, limit) / size) * size * 7;
+      assert.deepEqual(await page.locator('#chatCases strong').allTextContents(),
+        ['0.00%', (100 * hits / 792).toFixed(2) + '%']);
+    }
+  }
+  await page.keyboard.press('Escape');
+  assert.equal(await page.textContent('#percent'), '35.25%');
+  // A slow read must not close a dialog containing a newer selection.
+  await page.click('#open');
+  await page.setInputFiles('#file', 'examples/small.jsonl');
+  await page.evaluate(() => {
+    const file = document.getElementById('file').files[0];
+    file.arrayBuffer = () => new Promise(resolve => { window.finishRead = resolve; });
+  });
+  await page.click('#analyze');
+  await page.fill('#paste', '{"input_ids":[1,2,3]}');
+  await page.evaluate(() => window.finishRead(new TextEncoder().encode('old').buffer));
+  assert.equal(await page.inputValue('#paste'), '{"input_ids":[1,2,3]}');
+  assert.equal(await page.innerText('#error'), '');
+  assert.equal(await page.isEnabled('#analyze'), true);
+  await page.keyboard.press('Escape');
 
   async function use(rows) {
     await page.click('#open');

@@ -30,7 +30,10 @@
       <h1 data-t="title">KV cache sizing</h1>
       <p data-t="subtitle">How many input tokens can a prefix cache reuse at your block budget?</p>
     </div>
-    <button id="open" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V2m-4 4 4-4 4 4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg><span data-t="load">Open local trace</span></button>
+    <div class="trace-actions">
+      <button id="openChat" data-t="ticketDemo">Prompt demo</button>
+      <button id="open" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V2m-4 4 4-4 4 4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg><span data-t="load">Open local trace</span></button>
+    </div>
   </section>
   <div class="toolbar">
     <div class="switch" role="group" aria-label="Dataset" id="datasets">
@@ -114,8 +117,25 @@
   <div class="eyebrow"><label for="size" data-t="blockSize">Tokens per block</label><button id="example" class="plain" data-t="example">Fill example</button></div>
   <input id="size" type="number" value="16" min="1" max="1000000" required>
   <p data-t="hint">One request per line. Use input_ids, prompt_token_ids, or hash_ids with input_length. Set 512 for Mooncake FAST’25.</p>
+  <a class="chat-guide" href="https://github.com/cutekillerxk/prefixcurve/blob/main/docs/chat.md" target="_blank" rel="noopener noreferrer" data-t="chatGuide">Have messages instead? Use a local tokenizer with the CLI ↗</a>
   <p id="error" role="alert"></p>
   <button class="primary" id="analyze" data-t="analyze">Analyze trace</button>
+</dialog>
+<dialog id="chat" aria-labelledby="chatTitle">
+  <div class="dialog-heading"><h2 id="chatTitle" data-t="chatTitle">Where should a ticket ID go?</h2><button class="close plain" aria-label="Close">×</button></div>
+  <p data-t="chatIntro">Eight synthetic expense requests share the same instructions. Only the position of the ticket ID changes between runs.</p>
+  <div class="chat-params">
+    <label><span data-t="chatBlock">Tokens per block</span><select id="chatBlock">
+      <option>8</option><option selected>16</option><option>32</option><option>64</option><option>128</option>
+    </select></label>
+    <label><span data-t="chatLimit">KV budget in tokens</span><select id="chatLimit">
+      <option>0</option><option>16</option><option>32</option><option>64</option><option selected>128</option>
+    </select></label>
+  </div>
+  <div id="chatCases" aria-live="polite" aria-atomic="true"></div>
+  <p id="chatConclusion"></p>
+  <p class="chat-model" data-t="chatModel">One replica, serial LRU. Tokenized with Qwen2.5-7B-Instruct. This example does not evaluate response quality or speed.</p>
+  <a href="https://github.com/cutekillerxk/prefixcurve/blob/main/docs/chat.md" data-t="chatRun" target="_blank" rel="noopener noreferrer">See both prompts and reproduce the test ↗</a>
 </dialog>
 <dialog id="memory" aria-labelledby="memoryTitle">
   <div class="dialog-heading"><h2 id="memoryTitle" data-t="memoryTitle">KV memory to blocks</h2><button class="close plain" aria-label="Close">×</button></div>

@@ -1,4 +1,9 @@
 const zh = {
+  ticketDemo:'提示词实验', chatTitle:'工单编号该放在哪里？',
+  chatIntro:'8 条虚构报销请求共用一段说明。两组实验只改变工单编号的位置。',
+  chatBlock:'每块 token 数', chatLimit:'KV 预算（token）',
+  chatModel:'单副本串行 LRU 模拟。使用 Qwen2.5-7B-Instruct 分词器，未评测回答质量或推理速度。',
+  chatRun:'查看两份提示词和复现实验 ↗', chatGuide:'只有聊天消息？可在命令行用本地分词器转换 ↗',
   convert:'从 GiB 换算', memoryTitle:'从 KV 显存换算块数',
   memoryHelp:'请输入单副本可用于保留前缀的 KV 数据预算。先扣除模型权重、活跃请求、内存对齐和其他开销。',
   layout:'示例模型布局或本地 config.json', customLayout:'打开本地 config.json…',

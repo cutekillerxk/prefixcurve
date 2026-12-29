@@ -4,6 +4,8 @@ import { readFile, stat } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { createProfiler, measure, minimumFor, curveCsv } from './lib/profile.mjs';
 import { configLimit, fromGiB, kvLayout, parseLayout, presets } from './lib/kv.mjs';
+import { createComparison } from './lib/compare.mjs';
+import { readChat } from './lib/chat.mjs';
 
 const help = `Usage: prefixcurve <trace.jsonl | -> [options]
   --block-size N       Tokens per block (default 16, use 512 for Mooncake FAST'25)
@@ -12,6 +14,8 @@ const help = `Usage: prefixcurve <trace.jsonl | -> [options]
   --capacity A,B,C     Per-replica block counts (default 128,1024,8192)
   --route MODE         recorded, pooled, or a round-robin replica count
   --explain            Per-request first stop at the first requested capacity
+  --compare A,B        Compare two 1-based token requests, reference first (no raw IDs)
+  --tokenizer DIR      Text chat or chat Batch JSONL, local tokenizer (optional Python)
   --json               Machine-readable report (omits all trace values and IDs)
   --csv                Every curve breakpoint plus the selected budgets (no --explain)
   --min-reuse PCT      Exit 1 below this % of all input at the first capacity
@@ -27,13 +31,27 @@ function integer(s, label, min = 0) {
 async function run(args) {
   if (args.includes('--help') || args.includes('-h')) return console.log(help);
   const opts = { route: 'recorded', blockSize: 16 };
-  let path, json, csv, min, capacities, layout, gib, kv;
+  let path, json, csv, min, capacities, layout, gib, kv, pair, tokenizer;
   const rows = [];
   for (let i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--json': json = true; break;
       case '--csv': csv = true; break;
       case '--explain': opts.onRow = row => rows.push(row); break;
+      case '--compare': {
+        const values = (args[++i] ?? '').split(',').map(s => integer(s, 'request number', 1));
+        if (pair || values.length !== 2 || values[0] === values[1]) {
+          throw new Error('Use --compare once, with two distinct request numbers');
+        }
+        pair = values;
+        break;
+      }
+      case '--tokenizer': {
+        const dir = args[++i];
+        if (tokenizer || !dir || dir.startsWith('-')) throw new Error('Use --tokenizer once with a local directory.');
+        tokenizer = dir;
+        break;
+      }
       case '--block-size': opts.blockSize = integer(args[++i], 'block size', 1); break;
       case '--kv-layout': layout = args[++i] ?? ''; break;
       case '--kv-gib': gib = args[++i] ?? ''; break;
@@ -57,7 +75,7 @@ async function run(args) {
     }
   }
   if (!path) throw new Error('Expected JSONL path or - for stdin. See --help.');
-  if (csv && (json || opts.onRow)) throw new Error('Use --csv without --json or --explain.');
+  if (csv && (json || opts.onRow || pair)) throw new Error('Use --csv without --json, --compare or --explain.');
   if (layout !== undefined || gib !== undefined) {
     if (!layout || !gib || capacities) throw new Error('Pair --kv-layout and --kv-gib without --capacity.');
     let shape;
@@ -72,11 +90,24 @@ async function run(args) {
     capacities = [kv.capacity];
   }
   capacities ??= [128, 1024, 8192];
-  const input = path === '-' ? process.stdin : createReadStream(path);
   const p = createProfiler({ ...opts, explainAt: capacities[0] });
-  let line = 0;
-  for await (const value of createInterface({ input, crlfDelay: Infinity })) p.pushLine(value, ++line);
+  const inspector = pair && createComparison(pair, opts.blockSize);
+  if (tokenizer) {
+    if (!(await stat(tokenizer)).isDirectory()) throw new Error('Expected a local tokenizer directory.');
+    await readChat(path, tokenizer, (row, line, request) => {
+      p.push(row, line);
+      inspector?.observe(request, row);
+    });
+  } else {
+    const input = path === '-' ? process.stdin : createReadStream(path);
+    let line = 0, request = 0;
+    for await (const value of createInterface({ input, crlfDelay: Infinity })) {
+      const row = p.pushLine(value, ++line);
+      if (row) inspector?.observe(++request, row);
+    }
+  }
   const profile = p.finish();
+  const comparison = inspector?.finish();
   const { curve, ...summary } = profile;
   const points = capacities.map(n => measure(profile, n));
   const at95 = minimumFor(profile, .95);
@@ -85,11 +116,13 @@ async function run(args) {
     process.stdout.write(curveCsv(profile, capacities));
   } else if (json) {
     console.log(JSON.stringify({
-      ...summary, blocksFor95PctOfReusable: at95, points, kv,
+      ...summary, blocksFor95PctOfReusable: at95, points, kv, comparison,
+      inputFormat: tokenizer ? 'local_text_chat' : undefined,
       requestsAtFirstCapacity: opts.onRow ? rows : undefined,
       gate: min === undefined ? undefined : { minimumPercent: min, passed: !failed },
     }, null, 2));
   } else {
+    if (tokenizer) console.log('Local text chat template · generation prompt enabled · verify against serving tokens');
     if (kv) console.log(`16-bit KV payload per replica · ${kv.bytesPerToken} B/token · ${kv.bytesPerBlock} B/block · ${kv.unusedBytes} B unallocated`);
     console.log(`${summary.requests} requests · ${summary.input} input tokens · ${summary.replicas} active replica(s) · ${summary.blockSize} tokens/block`);
     console.log(`Never seen: ${summary.cold}   Other replica only: ${summary.remote}   Lookup tail: ${summary.tail}`);
@@ -99,6 +132,13 @@ async function run(args) {
         .map((v, i) => String(v).padStart([14, 17, 19, 12][i])).join(''));
     }
     console.log(`95% of locally reusable tokens: ${at95} blocks/replica (LRU model)`);
+    if (comparison) {
+      const c = comparison;
+      const diff = c.firstDifferenceToken == null ? 'identical' : `${c.firstDifferenceToken} (${c.difference})`;
+      console.log(`#${c.referenceRequest} → #${c.candidateRequest}: ${c.commonTokens} common tokens · first difference: ${diff}`);
+      console.log(`Shared full blocks: ${c.sharedFullBlocks} · potential reuse before routing/capacity: ${c.potentialReuseBlocks} blocks`);
+      console.log(`Changed isolation fields: ${c.changedIsolationFields.join(', ') || 'none'} · same recorded replica: ${c.sameRecordedReplica}`);
+    }
     for (const r of rows) {
       const f = r.first;
       const detail = f.block == null ? '' : ` at block ${f.block}`;

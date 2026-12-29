@@ -3,6 +3,8 @@ import { expand } from './lib/samples.mjs';
 import { categories, fmt, l, translate } from './copy.mjs';
 import { draw, extent, fromFraction, readPosition } from './plot.mjs';
 import { memoryTool } from './memory.mjs';
+import { readSelected } from './read-file.mjs';
+import { openDemo } from './chat-demo.mjs';
 
 const el = id => document.getElementById(id);
 const buttons = selector => [...document.querySelectorAll(selector)];
@@ -142,28 +144,43 @@ el('set95').onclick = () => { if (p) setCapacity(minimumFor(p, .95)); };
 el('plot').onclick = e => { if (p) setCapacity(readPosition(e, scale)); };
 el('lang').onclick = () => { translate(true); display(); };
 el('how').onclick = () => el('method').showModal();
+el('openChat').onclick = openDemo;
 el('open').onclick = () => el('importer').showModal();
 for (const button of buttons('.close')) button.onclick = () => button.closest('dialog').close();
-el('file').onchange = () => { if (el('file').files.length) el('paste').value = ''; };
-el('paste').oninput = () => { el('file').value = ''; };
+function changedInput() {
+  stop();
+  el('error').textContent = '';
+}
+el('file').onchange = () => {
+  changedInput();
+  if (el('file').files.length) el('paste').value = '';
+};
+el('paste').oninput = () => { changedInput(); el('file').value = ''; };
+el('size').oninput = changedInput;
 el('example').onclick = async () => {
+  changedInput();
+  const ticket = importTicket;
   try {
     if (packed) {
       el('paste').value = packed.example;
     } else {
       const response = await fetch('./small.jsonl');
       if (!response.ok) throw new Error();
-      el('paste').value = await response.text();
+      const data = await response.text();
+      if (ticket !== importTicket) return;
+      el('paste').value = data;
     }
     el('file').value = '';
     el('size').value = 4;
   } catch {
+    if (ticket !== importTicket) return;
     el('error').textContent = l('Could not load example.', '示例加载失败。');
   }
 };
 
-let worker, workerUrl, timer;
+let worker, workerUrl, timer, importTicket = 0;
 function stop() {
+  importTicket++;
   clearTimeout(timer);
   worker?.terminate();
   if (workerUrl) URL.revokeObjectURL(workerUrl);
@@ -181,10 +198,25 @@ el('analyze').onclick = async () => {
   if (!file && !text.trim()) return error(l('Choose a file or paste a trace.', '请选择文件或粘贴轨迹。'));
   if ((file?.size ?? new Blob([text]).size) > 32 * 1024 * 1024) return error(l('Over 32 MiB. Use the CLI.', '超过 32 MiB，请使用 CLI。'));
   if (!el('size').validity.valid) return error(l('Use 1–1,000,000 tokens per block.', '块大小须在 1 至 1,000,000 之间。'));
-  const profiles = {};
+  const profiles = {}, ticket = ++importTicket;
+  const current = () => ticket === importTicket && el('importer').open;
   el('analyze').disabled = true;
   el('error').textContent = l('Analyzing locally…', '正在本地分析…');
-  const failed = () => error(l('Worker failed. Try a smaller trace or the CLI.', '处理失败，请缩小轨迹或使用 CLI。'));
+  timer = setTimeout(() => error(l('Over 30 s. Use the CLI.', '超过 30 秒，请使用 CLI。')), 30000);
+  // Read in the selecting document before starting a Worker. Concurrent
+  // blob-worker startup can delay a local file operation in Windows WebKit.
+  let bytes;
+  if (file) {
+    try { bytes = await readSelected(file, current); }
+    catch {
+      if (current()) error(l('Could not read this file. Try opening it again.', '无法读取文件，请重新选择。'));
+      return;
+    }
+    if (!current()) return;
+  }
+  const failed = () => {
+    if (current()) error(l('Worker failed. Try a smaller trace or the CLI.', '处理失败，请缩小轨迹或使用 CLI。'));
+  };
   try {
     if (packed) {
       workerUrl = URL.createObjectURL(new Blob([packed.worker], { type: 'text/javascript' }));
@@ -194,8 +226,8 @@ el('analyze').onclick = async () => {
     }
   } catch { return failed(); }
   worker.onerror = failed;
-  timer = setTimeout(() => error(l('Over 30 s. Use the CLI.', '超过 30 秒，请使用 CLI。')), 30000);
   worker.onmessage = ({ data }) => {
+    if (!current()) return;
     if (data.error) return error(data.error);
     if (data.done) {
       local = profiles;
@@ -203,16 +235,8 @@ el('analyze').onclick = async () => {
       select('local', dataset === 'local' ? route : 'recorded');
     } else profiles[data.route] = data.result;
   };
-  // Some file: origins cannot dereference a File inside a blob worker.
-  // Read asynchronously in this document and transfer ownership without copying.
-  const current = worker;
-  if (!file) return current.postMessage({ text, blockSize });
-  try {
-    const bytes = await file.arrayBuffer();
-    if (current === worker) current.postMessage({ bytes, blockSize }, [bytes]);
-  } catch {
-    if (current === worker) error(l('Could not read this file. Try opening it again.', '无法读取文件，请重新选择。'));
-  }
+  if (bytes) worker.postMessage({ bytes, blockSize }, [bytes]);
+  else worker.postMessage({ text, blockSize });
 };
 
 el('save').onclick = () => {
@@ -233,4 +257,5 @@ if (/^\d{1,9}$/.test(params.get('blocks'))) capacity = Number(params.get('blocks
 if (params.has('lang') && (params.get('lang') === 'zh') !== document.documentElement.lang.startsWith('zh')) translate(true);
 select(dataset, route).then(() => {
   if (location.hash === '#memory' && p && !document.querySelector('dialog[open]')) el('convert').click();
+  if (location.hash === '#chat' && !document.querySelector('dialog[open]')) openDemo();
 });
