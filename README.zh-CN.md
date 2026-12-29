@@ -46,6 +46,8 @@ node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --explain
 
 ## 核验
 
+**何时值得建索引？** 在 23,608 条工具与智能体请求上，只测 1 档容量时，直接模拟的耗时中位数为 27.3 ms，建索引为 69.3 ms。扫描 128 档时，两者分别为 426.4 ms 和 67.1 ms。每组在 Windows x64、Node 24.16.0 上交替运行 7 次，包含索引构建，不含文件读取与 JSON 解析。该结果衡量轨迹分析耗时。[完整区间和方法](docs/benchmark.md#when-does-it-pay-to-build-the-index)可用 `npm run benchmark`、`node scripts/sweep.mjs` 复现。
+
 `npm test` 在 3,240 组配置下对照直接模拟的 LRU。`npm run benchmark` 下载固定版本的公开数据，随后 `python scripts/verify.py` 用 Python 独立核对 39,632 条请求的 180 个统计值。`npm run build` 生成网页，可用 `python -m http.server 8080 --bind 127.0.0.1 --directory dist` 预览。
 
 采用 MIT 许可。实现、测试、评估与文档均使用了 Codex 辅助。项目与 vLLM 和 Mooncake 官方无隶属关系。

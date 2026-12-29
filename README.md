@@ -14,6 +14,8 @@ Try [the same budget on conversations](https://cutekillerxk.github.io/prefixcurv
 
 The motivation comes from [vLLM’s offline analysis discussion](https://github.com/vllm-project/vllm/issues/47993) and [the difficulty of explaining cache misses](https://github.com/vllm-project/vllm/issues/60044). PrefixCurve answers a narrower question using the history in a trace. Production eviction, scheduler timing, output tokens, latency and throughput require separate measurements.
 
+**When to use the index.** Direct LRU replay was faster for one budget in our [seven-run timing comparison](docs/benchmark.md#when-does-it-pay-to-build-the-index). For 128 budgets on the same workload, median analysis time was 426.4 ms for repeated replay and 67.1 ms for the indexed sweep. Reproduce with `npm run benchmark` and `node scripts/sweep.mjs`.
+
 ## Try six requests
 
 With Node.js 20+ and Git installed, run these commands from the checkout. No install step is needed.
