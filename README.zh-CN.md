@@ -1,0 +1,49 @@
+# PrefixCurve
+
+**多分配多少 KV 缓存才有用？** 导入分词后的请求，单次扫描就能得到不同 LRU 容量对应的前缀复用率，还能定位某次请求在第几个块停止命中。浏览器和命令行共用计算内核，无需 GPU、模型权重或 API 密钥。
+
+[打开中文版演示](https://cutekillerxk.github.io/prefixcurve/?lang=zh) · [English](README.md) · [计算模型](docs/model.md) · [复现实验](docs/benchmark.md)
+
+[![交互式容量曲线与相同总预算下的路由比较](docs/profiler-zh.png)](https://cutekillerxk.github.io/prefixcurve/?lang=zh)
+
+## 用一个问题试试
+
+每个缓存块存 512 个 token，单副本容量 1,024 块。按 [Mooncake FAST’25 轨迹](https://github.com/kvcache-ai/Mooncake/tree/3cca71daccf2a7afb8fe3f0295358f70e3a69fdb/FAST25-release/traces) 的文件顺序回放时，工具与智能体请求能复用 35.25% 的输入，[对话请求](https://cutekillerxk.github.io/prefixcurve/?trace=conversation&blocks=1024&lang=zh) 只能复用 4.61%。切换到四副本后，可以在底部按相同总容量比较。
+
+工具与智能体这组还有 44,201,472 个 token 在同一副本出现过，但已被淘汰。增大容量有机会找回它们。首次出现的 81,894,400 个 token 则需要另查前缀结构。侧栏的 95% 只针对有过匹配历史的部分。
+
+选题来自 vLLM 社区的[离线分析需求](https://github.com/vllm-project/vllm/issues/47993)和[未命中归因讨论](https://github.com/vllm-project/vllm/issues/60044)。这里定义的是串行、全块、只考虑输入的 LRU 模型。真实延迟、吞吐、并发占用、生成内容和线上淘汰原因需要另行测量。
+
+## 跑通一个小例子
+
+准备 Node.js 20+ 和 Git，克隆后即可运行。
+
+```sh
+git clone https://github.com/cutekillerxk/prefixcurve.git
+cd prefixcurve
+node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --explain
+```
+
+共 6 次请求、45 个输入 token。每副本 2 块时可复用 8 个，增加到 3 块时可复用 12 个。查看第 4 次请求，会看到第 2 个块需要至少 3 个缓存位。第 2 次请求换了副本，第 6 次请求则因为要重算末尾 token 而达到查找上限。
+
+## 分析自己的数据
+
+按到达顺序每行写一条 JSON。整份文件只用一种表示。
+
+```jsonl
+{"input_ids":[101,42,17,9,30],"replica":"east","namespace":"tenant-a"}
+{"input_ids":[101,42,17,9,51],"replica":"east","namespace":"tenant-a"}
+```
+
+- 输入渲染对话模板后的 `input_ids` 或 `prompt_token_ids`。已有块标识时也可提供 `hash_ids` 和 `input_length`，块大小须与原始轨迹一致。超过安全整数范围的块标识请用字符串。
+- `model`、`namespace`、`cache_salt`、`lora_id` 参与匹配隔离。未在这些字段中表示的隔离条件需要自己并入 `namespace`。
+- `--route recorded` 按 `replica` 记录路由，省略副本时默认为 0。`--route pooled` 合并缓存，`--route 4` 用四副本轮询。容量参数指每个副本的块数。
+- `--json` 输出机器可读报告。`--explain` 和 `--min-reuse 25` 都使用第一个容量。复用率低于 25% 时示例门槛返回退出码 1，输入错误返回 2，正常返回 0。
+
+**隐私**　token ID 可以还原原文。网页在本地 Worker 中完成计算，只请求静态文件及内置示例。命令行不回显原始 ID。分享统计结果前请检查请求长度等信息。网页限制为 32 MiB、40 万次完整块访问、30 秒。更大的文件请改用命令行，索引仍会占用内存。
+
+## 核验
+
+`npm test` 在 3,240 组配置下对照直接模拟的 LRU。`npm run benchmark` 下载固定版本的公开数据，随后 `python scripts/verify.py` 用 Python 独立核对 39,632 条请求的 180 个统计值。`npm run build` 生成网页，可用 `python -m http.server 8080 --bind 127.0.0.1 --directory dist` 预览。
+
+采用 MIT 许可。实现、测试、评估与文档均使用了 Codex 辅助。项目与 vLLM 和 Mooncake 官方无隶属关系。

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Estimate KV cache prefix reuse across every LRU capacity. Try three Mooncake traces or profile your own token IDs in your browser.">
+  <meta name="theme-color" content="#f7f8f6">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <title>PrefixCurve · KV cache sizing</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Primary">
+  <a class="brand" href="./"><img src="./mark.svg" alt="" width="32" height="32">PrefixCurve</a>
+  <button class="plain" id="how" data-t="method">Method</button>
+  <button class="plain" id="lang" lang="zh-CN">中文</button>
+  <a class="plain github" href="https://github.com/cutekillerxk/prefixcurve">GitHub <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+</nav></header>
+<main class="wrap">
+  <section class="heading">
+    <div>
+      <h1 data-t="title">KV cache sizing</h1>
+      <p data-t="subtitle">How many input tokens can a prefix cache reuse at your block budget?</p>
+    </div>
+    <button id="open" class="primary"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V2m-4 4 4-4 4 4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg><span data-t="load">Open local trace</span></button>
+  </section>
+  <div class="toolbar">
+    <div class="switch" role="group" aria-label="Dataset" id="datasets">
+      <button data-id="toolagent" data-t="toolagent" aria-pressed="true">Tool &amp; agent</button>
+      <button data-id="conversation" data-t="conversation" aria-pressed="false">Conversation</button>
+      <button data-id="synthetic" data-t="synthetic" aria-pressed="false">Synthetic</button>
+      <button data-id="local" data-t="local" aria-pressed="false" hidden>Local trace</button>
+    </div>
+    <p id="source"></p>
+  </div>
+  <div id="notice" role="status"></div>
+  <div class="workspace">
+    <section class="panel curve">
+      <div class="eyebrow">
+        <h2><span class="dot"></span><span data-t="reuse">Input tokens reused</span></h2>
+        <button id="save" class="plain"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10M6 8l4 4 4-4M3 14v3h14v-3"/></svg>CSV</button>
+      </div>
+      <div class="hero"><strong id="percent">…</strong> <span id="ratio"></span></div>
+      <div id="chart"><svg id="plot" role="img" aria-label="Prefix reuse versus cache capacity"></svg></div>
+      <div class="axis"><span data-t="axis">Blocks per replica · log scale</span><span id="ceiling"></span></div>
+    </section>
+    <section class="panel settings">
+      <h2 data-t="budget">Cache budget</h2>
+      <label for="route" data-t="routing">Routing</label>
+      <select id="route">
+        <option value="pooled" data-t="single">Single replica</option>
+        <option value="4" data-t="four">4 replicas · round-robin</option>
+        <option value="recorded" data-t="recorded" hidden>As recorded</option>
+      </select>
+      <label for="capacity" data-t="per">Blocks per replica</label>
+      <div class="inputbox">
+        <input id="capacity" type="number" min="0" max="1000000000" value="1024" inputmode="numeric" required>
+        <span id="tokenCost"></span>
+      </div>
+      <input type="range" min="0" max="1000" step="1" value="500" id="range" aria-label="Capacity in blocks per replica">
+      <div id="presets">
+        <button data-value="128">128</button><button data-value="1024">1,024</button>
+        <button data-value="8192">8,192</button><button data-value="32768">32,768</button>
+      </div>
+      <div class="target">
+        <span data-t="target">To capture 95% of available reuse</span>
+        <button id="set95"><span id="threshold"></span><span aria-hidden="true">↗</span></button>
+      </div>
+    </section>
+  </div>
+  <section class="panel breakdown">
+    <div class="eyebrow"><h2 data-t="breakdown">Where the input goes</h2><span id="total"></span></div>
+    <div id="stack" aria-hidden="true"></div>
+    <div id="legend"></div>
+  </section>
+  <section class="panel compare">
+    <div class="eyebrow">
+      <h2 data-t="compare">Same budget, different routing</h2>
+      <span id="budget-total"></span>
+    </div>
+    <table>
+      <thead><tr>
+        <th data-t="mode">Route</th>
+        <th data-t="each">Blocks each</th>
+        <th data-t="idle">Idle</th>
+        <th data-t="rate">Reuse</th>
+      </tr></thead>
+      <tbody id="routes"></tbody>
+    </table>
+    <p data-t="fair">Each route splits the same total equally. Any remainder stays idle. The model compares prompt reuse only.</p>
+  </section>
+  <footer>
+    <p data-t="foot">Serial LRU replay · Full blocks only · No timing prediction</p>
+    <a href="https://github.com/kvcache-ai/Mooncake/tree/main/FAST25-release" id="credit">Mooncake FAST’25 ↗</a>
+  </footer>
+</main>
+<dialog id="importer" aria-labelledby="loadTitle">
+  <div class="dialog-heading"><h2 id="loadTitle" data-t="load">Open local trace</h2><button class="close plain" aria-label="Close">×</button></div>
+  <p data-t="privacy">Processed in this tab. Nothing is uploaded or saved. Closing the tab clears your data.</p>
+  <label for="file" data-t="file">JSONL file · up to 32 MiB</label>
+  <input id="file" type="file" accept=".jsonl,.ndjson,.txt,application/json">
+  <label for="paste" data-t="paste">Or paste JSONL</label>
+  <textarea id="paste" rows="4" spellcheck="false" autocomplete="off" placeholder='{"input_ids":[1,2,3,4,5]}'></textarea>
+  <div class="eyebrow"><label for="size" data-t="blockSize">Tokens per block</label><button id="example" class="plain" data-t="example">Fill example</button></div>
+  <input id="size" type="number" value="16" min="1" max="1000000" required>
+  <p data-t="hint">One request per line. Use input_ids, prompt_token_ids, or hash_ids with input_length. Set 512 for Mooncake FAST’25.</p>
+  <p id="error" role="alert"></p>
+  <button class="primary" id="analyze" data-t="analyze">Analyze trace</button>
+</dialog>
+<dialog id="method" aria-labelledby="methodTitle">
+  <div class="dialog-heading"><h2 id="methodTitle" data-t="method">Method</h2><button class="close plain" aria-label="Close">×</button></div>
+  <div id="notes"></div>
+  <a href="https://github.com/cutekillerxk/prefixcurve/blob/main/docs/model.md" data-t="read">Read the model and verification notes ↗</a>
+</dialog>
+</body>
+</html>
