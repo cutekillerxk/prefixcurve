@@ -30,6 +30,20 @@ test('CSV includes capacity breakpoints plus selected budgets and no sensitive v
   for (const flag of ['--json', '--explain']) assert.equal(run(['-', '--csv', flag], input).status, 2);
 });
 
+test('a raw payload budget runs the same LRU query as its equivalent capacity', () => {
+  const input = '{"hash_ids":["alpha"],"input_length":513}\n'.repeat(2);
+  const args = ['-', '--block-size', '512', '--json'];
+  const kv = ['--kv-layout', 'qwen2.5-7b', '--kv-gib', '8'];
+  const result = run([...args, ...kv], input);
+  assert.equal(result.status, 0);
+  const plan = JSON.parse(result.stdout);
+  assert.equal(plan.kv.capacity, 292);
+  assert.deepEqual(plan.points, JSON.parse(run([...args, '--capacity', '292'], input).stdout).points);
+  for (const bad of [kv.slice(0,2), kv.slice(2), [...kv,'--capacity','512'], ['--kv-layout','package.json','--kv-gib','1']]) {
+    assert.equal(run([...args, ...bad], input).status, 2);
+  }
+});
+
 test('human report, help and invalid inputs have distinct outcomes', () => {
   const result = run(['examples/small.jsonl', '--block-size', '4', '--explain', '--capacity', '2,3']);
   assert.equal(result.status, 0);

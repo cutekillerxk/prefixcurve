@@ -1,4 +1,10 @@
 const zh = {
+  convert:'从 GiB 换算', memoryTitle:'从 KV 显存换算块数',
+  memoryHelp:'请输入单副本可用于保留前缀的 KV 数据预算。先扣除模型权重、活跃请求、内存对齐和其他开销。',
+  layout:'示例模型布局或本地 config.json', customLayout:'打开本地 config.json…',
+  configLabel:'Llama、Qwen2 或 Qwen3 文本模型配置 · 最大 1 MiB',
+  gib:'单副本 KV 数据预算（GiB）', applyBudget:'应用此块数',
+  memoryLimits:'假设所有层均为全注意力，K、V 的维度相同，KV 精度为 16 位且未分片。示例布局仅用于换算，不改变轨迹。',
   compare:'固定总预算下的路由对比', mode:'路由', idle:'闲置', each:'每副本块数', rate:'复用率',
   fair:'同一总预算在副本间平均分配，不能整除的块保持闲置。模型只比较提示词复用率。',
   title:'KV 缓存容量估算', subtitle:'在给定的缓存块预算内，能复用多少输入 token？',

@@ -53,7 +53,7 @@
       <div class="axis"><span data-t="axis">Blocks per replica · log scale</span><span id="ceiling"></span></div>
     </section>
     <section class="panel settings">
-      <h2 data-t="budget">Cache budget</h2>
+      <div class="eyebrow"><h2 data-t="budget">Cache budget</h2><button id="convert" class="plain" data-t="convert" disabled>From GiB</button></div>
       <label for="route" data-t="routing">Routing</label>
       <select id="route">
         <option value="pooled" data-t="single">Single replica</option>
@@ -70,6 +70,7 @@
         <button data-value="128">128</button><button data-value="1024">1,024</button>
         <button data-value="8192">8,192</button><button data-value="32768">32,768</button>
       </div>
+      <p id="kvCost" hidden></p>
       <div class="target">
         <span data-t="target">To capture 95% of available reuse</span>
         <button id="set95"><span id="threshold"></span><span aria-hidden="true">↗</span></button>
@@ -115,6 +116,27 @@
   <p data-t="hint">One request per line. Use input_ids, prompt_token_ids, or hash_ids with input_length. Set 512 for Mooncake FAST’25.</p>
   <p id="error" role="alert"></p>
   <button class="primary" id="analyze" data-t="analyze">Analyze trace</button>
+</dialog>
+<dialog id="memory" aria-labelledby="memoryTitle">
+  <div class="dialog-heading"><h2 id="memoryTitle" data-t="memoryTitle">KV memory to blocks</h2><button class="close plain" aria-label="Close">×</button></div>
+  <p data-t="memoryHelp">Use the raw KV budget left for retained prefixes on one replica. Exclude weights, live requests, padding and other overhead.</p>
+  <label for="layout" data-t="layout">Example layout or local config.json</label>
+  <select id="layout">
+    <option value="qwen2.5-7b">Qwen2.5-7B-Instruct</option>
+    <option value="qwen3-8b">Qwen3-8B</option>
+    <option value="file" data-t="customLayout">Open a local config.json…</option>
+  </select>
+  <div id="custom" hidden>
+    <label for="config" data-t="configLabel">Llama, Qwen2 or Qwen3 text config · 1 MiB max</label>
+    <input id="config" type="file" accept=".json,application/json">
+  </div>
+  <label for="gib" data-t="gib">KV payload per replica (GiB)</label>
+  <input id="gib" type="number" min="0" max="1000000" step="any" value="8" inputmode="decimal" required>
+  <div id="memoryResult" aria-live="polite">
+    <strong id="blockResult"></strong><span id="shapeResult"></span><span id="budgetResult"></span>
+  </div>
+  <p data-t="memoryLimits">Assumes full attention, equal K/V dimensions, 16-bit KV and no sharding. Examples illustrate sizing only. The trace stays unchanged.</p>
+  <button id="applyBudget" class="primary" data-t="applyBudget">Use this block budget</button>
 </dialog>
 <dialog id="method" aria-labelledby="methodTitle">
   <div class="dialog-heading"><h2 id="methodTitle" data-t="method">Method</h2><button class="close plain" aria-label="Close">×</button></div>

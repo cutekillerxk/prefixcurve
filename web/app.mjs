@@ -2,6 +2,7 @@ import { measure, minimumFor, curveCsv } from './lib/profile.mjs';
 import { expand } from './lib/samples.mjs';
 import { categories, fmt, l, translate } from './copy.mjs';
 import { draw, extent, fromFraction, readPosition } from './plot.mjs';
+import { memoryTool } from './memory.mjs';
 
 const el = id => document.getElementById(id);
 const buttons = selector => [...document.querySelectorAll(selector)];
@@ -10,6 +11,7 @@ const cache = new Map();
 const packed = typeof __PACKED__ === 'undefined' ? null : __PACKED__;
 let scale;
 let dataset = 'toolagent', route = 'pooled', capacity = 1024, p, local, generation = 0;
+const updateMemory = memoryTool(() => p, setCapacity);
 const compact = n => Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n);
 
 function compare() {
@@ -44,6 +46,7 @@ function display() {
   el('ceiling').textContent = l('Ceiling ', '上限 ') + (100 * p.reusable / p.input).toFixed(2) + '%';
   if (el('capacity').value !== String(capacity)) el('capacity').value = capacity;
   el('tokenCost').textContent = compact(capacity * p.blockSize) + ' tokens';
+  updateMemory(p, capacity);
   el('range').value = Math.log2(capacity + 1) / scale * 1000;
   el('range').setAttribute('aria-valuetext', l(`${cap} blocks`, `${cap} 块`));
   for (const b of buttons('[data-value]')) b.setAttribute('aria-pressed', Number(b.dataset.value) === capacity);
@@ -228,4 +231,6 @@ if (['toolagent','conversation','synthetic'].includes(params.get('trace'))) data
 if (params.get('replicas') === '4') route = '4';
 if (/^\d{1,9}$/.test(params.get('blocks'))) capacity = Number(params.get('blocks'));
 if (params.has('lang') && (params.get('lang') === 'zh') !== document.documentElement.lang.startsWith('zh')) translate(true);
-select(dataset, route);
+select(dataset, route).then(() => {
+  if (location.hash === '#memory' && p && !document.querySelector('dialog[open]')) el('convert').click();
+});

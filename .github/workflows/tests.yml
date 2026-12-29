@@ -38,12 +38,13 @@ jobs:
         run: echo "archive=$(npm pack --silent)" >> "$GITHUB_OUTPUT"
       - name: Verify the installed entry points in the tarball
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
-        uses: cutekillerxk/packlink-check@c5df792b5d768f814049d48e2bdc2ad7ca5b3d20
+        uses: cutekillerxk/packlink-check@c6724cafd173dd3c7702d6cced51f115723605eb # v0.2.0
         with:
           artifact: ${{ steps.pack.outputs.archive }}
           root: package
           require: |
             cli.mjs
             lib/profile.mjs
+            lib/kv.mjs
             examples/small.jsonl
       - run: node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --min-reuse 17 --explain

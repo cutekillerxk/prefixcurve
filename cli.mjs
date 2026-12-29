@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 import { createReadStream } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { createProfiler, measure, minimumFor, curveCsv } from './lib/profile.mjs';
+import { configLimit, fromGiB, kvLayout, parseLayout, presets } from './lib/kv.mjs';
 
 const help = `Usage: prefixcurve <trace.jsonl | -> [options]
   --block-size N       Tokens per block (default 16, use 512 for Mooncake FAST'25)
+  --kv-layout LAYOUT   qwen2.5-7b, qwen3-8b or a local uniform-attention config.json
+  --kv-gib GIB         Raw 16-bit KV GiB per replica. Requires --kv-layout, replaces --capacity
   --capacity A,B,C     Per-replica block counts (default 128,1024,8192)
   --route MODE         recorded, pooled, or a round-robin replica count
   --explain            Per-request first stop at the first requested capacity
@@ -23,7 +27,7 @@ function integer(s, label, min = 0) {
 async function run(args) {
   if (args.includes('--help') || args.includes('-h')) return console.log(help);
   const opts = { route: 'recorded', blockSize: 16 };
-  let path, json, csv, min, capacities = [128, 1024, 8192];
+  let path, json, csv, min, capacities, layout, gib, kv;
   const rows = [];
   for (let i = 0; i < args.length; i++) {
     switch (args[i]) {
@@ -31,6 +35,8 @@ async function run(args) {
       case '--csv': csv = true; break;
       case '--explain': opts.onRow = row => rows.push(row); break;
       case '--block-size': opts.blockSize = integer(args[++i], 'block size', 1); break;
+      case '--kv-layout': layout = args[++i] ?? ''; break;
+      case '--kv-gib': gib = args[++i] ?? ''; break;
       case '--capacity':
         capacities = (args[++i] ?? '').split(',').map(s => integer(s, 'capacity'));
         break;
@@ -52,6 +58,20 @@ async function run(args) {
   }
   if (!path) throw new Error('Expected JSONL path or - for stdin. See --help.');
   if (csv && (json || opts.onRow)) throw new Error('Use --csv without --json or --explain.');
+  if (layout !== undefined || gib !== undefined) {
+    if (!layout || !gib || capacities) throw new Error('Pair --kv-layout and --kv-gib without --capacity.');
+    let shape;
+    if (Object.hasOwn(presets, layout)) {
+      shape = kvLayout(presets[layout]);
+    } else {
+      const file = await stat(layout);
+      if (!file.isFile() || file.size > configLimit) throw new Error('Expected a local config.json up to 1 MiB.');
+      shape = parseLayout(await readFile(layout, 'utf8'));
+    }
+    kv = fromGiB(shape, opts.blockSize, gib);
+    capacities = [kv.capacity];
+  }
+  capacities ??= [128, 1024, 8192];
   const input = path === '-' ? process.stdin : createReadStream(path);
   const p = createProfiler({ ...opts, explainAt: capacities[0] });
   let line = 0;
@@ -65,11 +85,12 @@ async function run(args) {
     process.stdout.write(curveCsv(profile, capacities));
   } else if (json) {
     console.log(JSON.stringify({
-      ...summary, blocksFor95PctOfReusable: at95, points,
+      ...summary, blocksFor95PctOfReusable: at95, points, kv,
       requestsAtFirstCapacity: opts.onRow ? rows : undefined,
       gate: min === undefined ? undefined : { minimumPercent: min, passed: !failed },
     }, null, 2));
   } else {
+    if (kv) console.log(`16-bit KV payload per replica · ${kv.bytesPerToken} B/token · ${kv.bytesPerBlock} B/block · ${kv.unusedBytes} B unallocated`);
     console.log(`${summary.requests} requests · ${summary.input} input tokens · ${summary.replicas} active replica(s) · ${summary.blockSize} tokens/block`);
     console.log(`Never seen: ${summary.cold}   Other replica only: ${summary.remote}   Lookup tail: ${summary.tail}`);
     console.log('Blocks/replica    Reused tokens    Capacity misses     Reuse %');

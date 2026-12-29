@@ -20,6 +20,24 @@ try {
   await page.goto(file.href + '?lang=zh');
   assert.equal(await page.textContent('#percent'), '35.25%');
   assert.match(await page.textContent('h1'), /缓存/);
+  await page.click('#convert');
+  assert.match(await page.textContent('#blockResult'), /292 块/);
+  await page.selectOption('#layout', 'qwen3-8b');
+  assert.match(await page.textContent('#blockResult'), /113 块/);
+  await page.selectOption('#layout', 'file');
+  await page.setInputFiles('#config', 'package.json');
+  await page.waitForFunction(() => document.querySelector('#blockResult').textContent.includes('MLA'));
+  assert(await page.isDisabled('#applyBudget'));
+  await page.setInputFiles('#config', {
+    name: 'config.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      model_type:'llama', num_hidden_layers:32, num_attention_heads:32, num_key_value_heads:8, head_dim:128,
+    })),
+  });
+  await page.waitForFunction(() => !document.querySelector('#applyBudget').disabled);
+  await page.click('#applyBudget');
+  assert.equal(await page.inputValue('#capacity'), '128');
+  assert.match(await page.textContent('#kvCost'), /8 GiB/);
+  await page.fill('#capacity', '1024');
   for (const id of ['toolagent', 'conversation', 'synthetic']) {
     await page.click(`[data-id="${id}"]`);
     for (const route of ['4', 'pooled']) {

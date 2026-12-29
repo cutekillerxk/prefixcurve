@@ -1,6 +1,6 @@
 {
   "name": "prefixcurve",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "How much prompt reuse fits? Profile every LRU capacity in one pass over a token or Mooncake trace.",
   "license": "MIT",
   "type": "module",

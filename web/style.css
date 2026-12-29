@@ -108,6 +108,13 @@ dialog .primary { width: 100% }
 dialog .eyebrow { align-items: baseline }
 textarea { resize: vertical; font-family: Consolas, monospace; font-size: 14px }
 #example { color: var(--green) }
+#convert { color: var(--green); font-size: 14px; padding: 4px 0 }
+#kvCost { font-size: 13px; line-height: 1.4; color: var(--muted); margin-top: 12px }
+#memoryResult { border-radius: 10px; background: #ebf6ee; padding: 14px; margin-top: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums }
+#memoryResult strong { font-size: 22px; font-weight: 650; color: #065842 }
+#memoryResult.invalid { background: #fff2ec; color: #943414 }
+#memoryResult.invalid strong { font-size: 15px; color: inherit }
+#memoryResult span:empty { display: none }
 [hidden] { display: none !important }
 :lang(zh) { letter-spacing: normal }
 @media(max-width: 970px) {
@@ -136,7 +143,7 @@ textarea { resize: vertical; font-family: Consolas, monospace; font-size: 14px }
   #legend { grid-template-columns: repeat(2, 1fr); gap: 16px 20px }
   .breakdown { margin-top: 14px }
   .settings { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px }
-  .settings h2, #presets, #range, .target { grid-column: span 2 }
+  .settings .eyebrow, #presets, #range, .target, #kvCost { grid-column: span 2 }
   .settings label { grid-row: 2; margin: 14px 0 7px; font-size: 13px }
   .settings select, #capacity { font-size: 14px; padding: 10px 7px }
   #capacity { width: 100% }

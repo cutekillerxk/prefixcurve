@@ -12,6 +12,8 @@ On the [Mooncake FAST’25 tool and agent trace](https://github.com/kvcache-ai/M
 
 Try [the same budget on conversations](https://cutekillerxk.github.io/prefixcurve/?trace=conversation&blocks=1024). The modeled reuse drops to **4.61%**. Toggle routing and check the equal-budget table before comparing replicas.
 
+**Have GiB instead of block counts?** [Convert a raw KV budget](https://cutekillerxk.github.io/prefixcurve/#memory). At 512 tokens per block, 8 GiB of unsharded 16-bit KV payload fits 292 full blocks with the Qwen2.5-7B layout or 113 with Qwen3-8B. You can also choose a local text `config.json`. [Formula, reproduction and unsupported layouts](docs/memory.md).
+
 The motivation comes from [vLLM’s offline analysis discussion](https://github.com/vllm-project/vllm/issues/47993) and [the difficulty of explaining cache misses](https://github.com/vllm-project/vllm/issues/60044). PrefixCurve answers a narrower question using the history in a trace. Production eviction, scheduler timing, output tokens, latency and throughput require separate measurements.
 
 **When to use the index.** Direct LRU replay was faster for one budget in our [seven-run timing comparison](docs/benchmark.md#when-does-it-pay-to-build-the-index). For 128 budgets on the same workload, median analysis time was 426.4 ms for repeated replay and 67.1 ms for the indexed sweep. Reproduce with `npm run benchmark` and `node scripts/sweep.mjs`.
@@ -34,7 +36,7 @@ Blocks/replica    Reused tokens    Capacity misses     Reuse %
 
 Request 4 can reuse the first block. Its second block needs three slots. Request 2 goes to a different replica and has no local history. Request 6 ends exactly on a block boundary and needs its final token computed.
 
-You can also install the [release tarball](https://github.com/cutekillerxk/prefixcurve/releases/latest) with `npm install -g ./prefixcurve-0.2.0.tgz` and run `prefixcurve --help`. To work offline without Node.js, download `prefixcurve.html`, disconnect and open the file in a browser. Choose **Open local trace → Fill example → Analyze trace** and enter a budget of 2 blocks to reproduce the first row.
+You can also install the [release tarball](https://github.com/cutekillerxk/prefixcurve/releases/latest) with `npm install -g ./prefixcurve-0.3.0.tgz` and run `prefixcurve --help`. To work offline without Node.js, download `prefixcurve.html`, disconnect and open the file in a browser. Choose **Open local trace → Fill example → Analyze trace** and enter a budget of 2 blocks to reproduce the first row.
 
 ## Use your own data
 
@@ -54,6 +56,7 @@ Write one request per line in arrival order. Use **one** representation througho
 node cli.mjs trace.jsonl --block-size 4 --capacity 512,1024,2048 --json
 node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --csv > curve.csv
 node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --min-reuse 25 --explain
+node cli.mjs trace.jsonl --block-size 4 --kv-layout qwen2.5-7b --kv-gib 8 --json
 ```
 
 `--csv` exports aggregate counts at zero, each point where reuse changes and the requested budgets. It uses the same columns as the browser's CSV button. Use it separately from `--json` and `--explain`.

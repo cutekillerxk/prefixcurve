@@ -12,6 +12,8 @@
 
 工具与智能体这组还有 44,201,472 个 token 在同一副本出现过，但已被淘汰。增大容量有机会找回它们。首次出现的 81,894,400 个 token 则需要另查前缀结构。侧栏的 95% 只针对有过匹配历史的部分。
 
+**只知道可用显存？** 打开[从 GiB 换算](https://cutekillerxk.github.io/prefixcurve/?lang=zh#memory)。假设 KV 为 16 位、未分片，每块 512 个 token。每副本 8 GiB 纯 KV 数据预算，按 Qwen2.5-7B 的形状可放 292 块，按 Qwen3-8B 可放 113 块。可导入本地文本模型 `config.json`。模型权重、活跃请求、内存对齐等开销需先扣除。[公式、适用范围和复现记录](docs/memory.md)。
+
 选题来自 vLLM 社区的[离线分析需求](https://github.com/vllm-project/vllm/issues/47993)和[未命中归因讨论](https://github.com/vllm-project/vllm/issues/60044)。这里定义的是串行、全块、只考虑输入的 LRU 模型。真实延迟、吞吐、并发占用、生成内容和线上淘汰原因需要另行测量。
 
 ## 跑通一个小例子
@@ -40,6 +42,7 @@ node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --explain
 - 输入渲染对话模板后的 `input_ids` 或 `prompt_token_ids`。已有块标识时也可提供 `hash_ids` 和 `input_length`，块大小须与原始轨迹一致。超过安全整数范围的块标识请用字符串。
 - `model`、`namespace`、`cache_salt`、`lora_id` 参与匹配隔离。未在这些字段中表示的隔离条件需要自己并入 `namespace`。
 - `--route recorded` 按 `replica` 记录路由，省略副本时默认为 0。`--route pooled` 合并缓存，`--route 4` 用四副本轮询。容量参数指每个副本的块数。
+- 用 `--kv-layout qwen2.5-7b --kv-gib 8` 替代 `--capacity`。布局也可选 `qwen3-8b` 或本地 `config.json` 路径。限普通全注意力、K/V 等维的 Llama、Qwen2、Qwen3 文本配置。滑动窗口、混合注意力、MLA、量化 KV、跨卡分片请直接使用运行时块数。
 - `--json` 输出机器可读报告。`--explain` 和 `--min-reuse 25` 都使用第一个容量。复用率低于 25% 时示例门槛返回退出码 1，输入错误返回 2，正常返回 0。
 - `node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --csv > curve.csv` 导出零容量、每个复用率变化点和指定容量的汇总数据。列与网页导出一致。`--csv` 不能和 `--json` 或 `--explain` 同时使用。
 
