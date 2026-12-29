@@ -2,7 +2,7 @@
 
 **多分配多少 KV 缓存才有用？** 导入分词后的请求，单次扫描就能得到不同 LRU 容量对应的前缀复用率，还能定位某次请求在第几个块停止命中。浏览器和命令行共用计算内核，无需 GPU、模型权重或 API 密钥。
 
-[打开中文版演示](https://cutekillerxk.github.io/prefixcurve/?lang=zh) · [English](README.md) · [计算模型](docs/model.md) · [复现实验](docs/benchmark.md)
+[打开中文版演示](https://cutekillerxk.github.io/prefixcurve/?lang=zh) · [下载离线 HTML](https://github.com/cutekillerxk/prefixcurve/releases/latest/download/prefixcurve.html) · [English](README.md) · [计算模型](docs/model.md) · [复现实验](docs/benchmark.md)
 
 [![交互式容量曲线与相同总预算下的路由比较](docs/profiler-zh.png)](https://cutekillerxk.github.io/prefixcurve/?lang=zh)
 
@@ -15,6 +15,8 @@
 选题来自 vLLM 社区的[离线分析需求](https://github.com/vllm-project/vllm/issues/47993)和[未命中归因讨论](https://github.com/vllm-project/vllm/issues/60044)。这里定义的是串行、全块、只考虑输入的 LRU 模型。真实延迟、吞吐、并发占用、生成内容和线上淘汰原因需要另行测量。
 
 ## 跑通一个小例子
+
+下载 `prefixcurve.html` 后可以断网双击打开，无需安装任何程序。选“打开本地轨迹 → 填入示例 → 分析轨迹”，把每副本块数从 2 改到 3，观察复用率从 17.78% 变到 26.67%。
 
 准备 Node.js 20+ 和 Git，克隆后即可运行。
 
@@ -39,12 +41,15 @@ node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --explain
 - `model`、`namespace`、`cache_salt`、`lora_id` 参与匹配隔离。未在这些字段中表示的隔离条件需要自己并入 `namespace`。
 - `--route recorded` 按 `replica` 记录路由，省略副本时默认为 0。`--route pooled` 合并缓存，`--route 4` 用四副本轮询。容量参数指每个副本的块数。
 - `--json` 输出机器可读报告。`--explain` 和 `--min-reuse 25` 都使用第一个容量。复用率低于 25% 时示例门槛返回退出码 1，输入错误返回 2，正常返回 0。
+- `node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --csv > curve.csv` 导出零容量、每个复用率变化点和指定容量的汇总数据。列与网页导出一致。`--csv` 不能和 `--json` 或 `--explain` 同时使用。
 
 将上面两行保存为 `trace.jsonl`，执行 `node cli.mjs trace.jsonl --block-size 4 --capacity 512 --min-reuse 25`，共 10 个 token，其中 4 个复用，40% 通过门槛。若每块为 16 个 token，两行都不足整块。
 
 **隐私**　token ID 可以还原原文。网页在本地 Worker 中完成计算，只请求静态文件及内置示例。命令行不回显原始 ID。分享统计结果前请检查请求长度等信息。网页限制为 32 MiB、25 万条请求、40 万次完整块访问、30 秒。更大的文件请改用命令行，索引仍会占用内存。
 
 ## 核验
+
+依次运行 `npm ci --ignore-scripts` 和 `npm run offline`，即可生成单文件 `build/prefixcurve.html`。安装了 Chrome 时，`npm run test:browser` 会测试网页版和离线版，并逐字节核对浏览器与命令行导出的 CSV。
 
 **何时值得建索引？** 在 23,608 条工具与智能体请求上，只测 1 档容量时，直接模拟的耗时中位数为 27.3 ms，建索引为 69.3 ms。扫描 128 档时，两者分别为 426.4 ms 和 67.1 ms。每组在 Windows x64、Node 24.16.0 上交替运行 7 次，包含索引构建，不含文件读取与 JSON 解析。该结果衡量轨迹分析耗时。[完整区间和方法](docs/benchmark.md#when-does-it-pay-to-build-the-index)可用 `npm run benchmark`、`node scripts/sweep.mjs` 复现。
 

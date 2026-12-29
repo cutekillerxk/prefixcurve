@@ -88,7 +88,7 @@ select { height: 43px }
 .remote { background: #8f82cb }
 .cold { background: #889caa }
 .tail { background: #ccd6d1 }
-footer { margin: 20px 0 36px; line-height: 1.6; flex-wrap: wrap }
+footer { margin: 20px 0 36px; line-height: 1.6; flex-wrap: wrap; gap: 8px 20px }
 footer a { text-decoration: none }
 footer a:hover { text-decoration: underline }
 .compare { margin-top: 18px }

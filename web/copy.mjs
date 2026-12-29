@@ -7,6 +7,7 @@ const zh = {
   budget:'缓存预算', routing:'路由方式', single:'单副本', four:'4 副本轮询', recorded:'按原始记录',
   per:'每副本块数', target:'覆盖可复用部分的 95% 需要', breakdown:'输入 token 去向',
   foot:'按顺序模拟 LRU · 只复用完整块 · 不预测延迟',
+  offline:'下载离线 HTML ↓',
   privacy:'只在当前页面处理。不会上传或保存数据，关闭页面即可清除。',
   file:'JSONL 文件 · 最大 32 MiB', paste:'也可以粘贴 JSONL', example:'填入示例',
   blockSize:'每块 token 数', analyze:'分析轨迹',

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { createProfiler, measure, minimumFor } from './lib/profile.mjs';
+import { createProfiler, measure, minimumFor, curveCsv } from './lib/profile.mjs';
 
 const help = `Usage: prefixcurve <trace.jsonl | -> [options]
   --block-size N       Tokens per block (default 16, use 512 for Mooncake FAST'25)
@@ -9,6 +9,7 @@ const help = `Usage: prefixcurve <trace.jsonl | -> [options]
   --route MODE         recorded, pooled, or a round-robin replica count
   --explain            Per-request first stop at the first requested capacity
   --json               Machine-readable report (omits all trace values and IDs)
+  --csv                Every curve breakpoint plus the selected budgets (no --explain)
   --min-reuse PCT      Exit 1 below this % of all input at the first capacity
 
 Example: prefixcurve examples/small.jsonl --block-size 4 --capacity 2,3 --explain
@@ -22,11 +23,12 @@ function integer(s, label, min = 0) {
 async function run(args) {
   if (args.includes('--help') || args.includes('-h')) return console.log(help);
   const opts = { route: 'recorded', blockSize: 16 };
-  let path, json, min, capacities = [128, 1024, 8192];
+  let path, json, csv, min, capacities = [128, 1024, 8192];
   const rows = [];
   for (let i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--json': json = true; break;
+      case '--csv': csv = true; break;
       case '--explain': opts.onRow = row => rows.push(row); break;
       case '--block-size': opts.blockSize = integer(args[++i], 'block size', 1); break;
       case '--capacity':
@@ -49,6 +51,7 @@ async function run(args) {
     }
   }
   if (!path) throw new Error('Expected JSONL path or - for stdin. See --help.');
+  if (csv && (json || opts.onRow)) throw new Error('Use --csv without --json or --explain.');
   const input = path === '-' ? process.stdin : createReadStream(path);
   const p = createProfiler({ ...opts, explainAt: capacities[0] });
   let line = 0;
@@ -58,7 +61,9 @@ async function run(args) {
   const points = capacities.map(n => measure(profile, n));
   const at95 = minimumFor(profile, .95);
   const failed = min !== undefined && points[0].reusePercent < min;
-  if (json) {
+  if (csv) {
+    process.stdout.write(curveCsv(profile, capacities));
+  } else if (json) {
     console.log(JSON.stringify({
       ...summary, blocksFor95PctOfReusable: at95, points,
       requestsAtFirstCapacity: opts.onRow ? rows : undefined,

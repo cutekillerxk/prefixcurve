@@ -1,4 +1,4 @@
-import { measure, minimumFor } from './lib/profile.mjs';
+import { measure, minimumFor, curveCsv } from './lib/profile.mjs';
 import { expand } from './lib/samples.mjs';
 import { categories, fmt, l, translate } from './copy.mjs';
 import { draw, extent, fromFraction, readPosition } from './plot.mjs';
@@ -6,6 +6,8 @@ import { draw, extent, fromFraction, readPosition } from './plot.mjs';
 const el = id => document.getElementById(id);
 const buttons = selector => [...document.querySelectorAll(selector)];
 const cache = new Map();
+// The single-file build injects samples and a worker so file: URLs need no server.
+const packed = typeof __PACKED__ === 'undefined' ? null : __PACKED__;
 let scale;
 let dataset = 'toolagent', route = 'pooled', capacity = 1024, p, local, generation = 0;
 const compact = n => Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n);
@@ -76,15 +78,22 @@ function display() {
   compare();
 }
 
+async function loadSample(id) {
+  if (cache.has(id)) return;
+  if (packed) {
+    cache.set(id, expand(packed.profiles[id]));
+  } else {
+    const response = await fetch(`./samples/${id}.json`);
+    if (!response.ok) throw new Error('Sample unavailable');
+    cache.set(id, expand(await response.json()));
+  }
+}
+
 async function select(name, mode) {
   const revision = ++generation;
   try {
     const id = name + '-' + (mode === 'pooled' ? '1' : '4');
-    if (name !== 'local' && !cache.has(id)) {
-      const response = await fetch(`./samples/${id}.json`);
-      if (!response.ok) throw new Error('Sample unavailable');
-      cache.set(id, expand(await response.json()));
-    }
+    if (name !== 'local' && !cache.has(id)) await loadSample(id);
     if (revision !== generation) return;
     dataset = name;
     route = mode;
@@ -101,11 +110,8 @@ async function select(name, mode) {
     if (name !== 'local') {
       const other = name + '-' + (mode === 'pooled' ? '4' : '1');
       if (!cache.has(other)) {
-        const response = await fetch(`./samples/${other}.json`);
-        if (response.ok) {
-          cache.set(other, expand(await response.json()));
-          if (revision === generation) compare();
-        }
+        await loadSample(other);
+        if (revision === generation) compare();
       }
     }
   } catch {
@@ -139,9 +145,13 @@ el('file').onchange = () => { if (el('file').files.length) el('paste').value = '
 el('paste').oninput = () => { el('file').value = ''; };
 el('example').onclick = async () => {
   try {
-    const response = await fetch('./small.jsonl');
-    if (!response.ok) throw new Error();
-    el('paste').value = await response.text();
+    if (packed) {
+      el('paste').value = packed.example;
+    } else {
+      const response = await fetch('./small.jsonl');
+      if (!response.ok) throw new Error();
+      el('paste').value = await response.text();
+    }
     el('file').value = '';
     el('size').value = 4;
   } catch {
@@ -149,17 +159,19 @@ el('example').onclick = async () => {
   }
 };
 
-let worker, timer;
+let worker, workerUrl, timer;
 function stop() {
   clearTimeout(timer);
   worker?.terminate();
+  if (workerUrl) URL.revokeObjectURL(workerUrl);
+  worker = workerUrl = undefined;
   el('analyze').disabled = false;
 }
 el('importer').onclose = () => {
   stop();
   el('file').value = el('paste').value = el('error').textContent = '';
 };
-el('analyze').onclick = () => {
+el('analyze').onclick = async () => {
   const file = el('file').files[0], text = el('paste').value;
   const blockSize = el('size').valueAsNumber;
   const error = message => { stop(); el('error').textContent = message; };
@@ -169,8 +181,16 @@ el('analyze').onclick = () => {
   const profiles = {};
   el('analyze').disabled = true;
   el('error').textContent = l('Analyzing locally…', '正在本地分析…');
-  worker = new Worker('./worker.mjs', { type: 'module' });
-  worker.onerror = () => error(l('Worker failed. Try a smaller trace or the CLI.', '处理失败，请缩小轨迹或使用 CLI。'));
+  const failed = () => error(l('Worker failed. Try a smaller trace or the CLI.', '处理失败，请缩小轨迹或使用 CLI。'));
+  try {
+    if (packed) {
+      workerUrl = URL.createObjectURL(new Blob([packed.worker], { type: 'text/javascript' }));
+      worker = new Worker(workerUrl);
+    } else {
+      worker = new Worker('./worker.mjs', { type: 'module' });
+    }
+  } catch { return failed(); }
+  worker.onerror = failed;
   timer = setTimeout(() => error(l('Over 30 s. Use the CLI.', '超过 30 秒，请使用 CLI。')), 30000);
   worker.onmessage = ({ data }) => {
     if (data.error) return error(data.error);
@@ -180,18 +200,21 @@ el('analyze').onclick = () => {
       select('local', dataset === 'local' ? route : 'recorded');
     } else profiles[data.route] = data.result;
   };
-  worker.postMessage({ file, text, blockSize });
+  // Some file: origins cannot dereference a File inside a blob worker.
+  // Read asynchronously in this document and transfer ownership without copying.
+  const current = worker;
+  if (!file) return current.postMessage({ text, blockSize });
+  try {
+    const bytes = await file.arrayBuffer();
+    if (current === worker) current.postMessage({ bytes, blockSize }, [bytes]);
+  } catch {
+    if (current === worker) error(l('Could not read this file. Try opening it again.', '无法读取文件，请重新选择。'));
+  }
 };
 
 el('save').onclick = () => {
   if (!p) return;
-  const rows = ['blocks_per_replica,active_replicas,tokens_per_block,input,reused,capacity_miss,other_replica_only,new_prefix,tail,reuse_percent'];
-  const points = new Set([0, capacity, ...p.curve.map(([n]) => n)]);
-  for (const n of [...points].sort((a,b) => a-b)) {
-    const m = measure(p, n);
-    rows.push([n,p.replicas,p.blockSize,p.input,m.reused,m.capacityMiss,p.remote,p.cold,p.tail,m.reusePercent].join(','));
-  }
-  const url = URL.createObjectURL(new Blob([rows.join('\r\n')], { type: 'text/csv' }));
+  const url = URL.createObjectURL(new Blob([curveCsv(p, [capacity])], { type: 'text/csv' }));
   const a = document.createElement('a');
   a.download = `prefixcurve-${dataset}-${route}.csv`;
   a.href = url;

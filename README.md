@@ -2,7 +2,7 @@
 
 **How many KV cache blocks would actually help your workload?** Replay token IDs once, explore every LRU capacity and see where a prompt stops matching. Runs locally in a browser or Node.js, with no model weights, GPU or runtime dependencies.
 
-[Open the interactive profiler](https://cutekillerxk.github.io/prefixcurve/) · [中文](README.zh-CN.md) · [Model and limits](docs/model.md) · [Reproduce the benchmark](docs/benchmark.md)
+[Open the interactive profiler](https://cutekillerxk.github.io/prefixcurve/) · [Offline HTML](https://github.com/cutekillerxk/prefixcurve/releases/latest/download/prefixcurve.html) · [中文](README.zh-CN.md) · [Model and limits](docs/model.md) · [Reproduce the benchmark](docs/benchmark.md)
 
 [![Interactive cache sizing curve, token breakdown and equal-budget routing comparison](docs/profiler.png)](https://cutekillerxk.github.io/prefixcurve/)
 
@@ -34,7 +34,7 @@ Blocks/replica    Reused tokens    Capacity misses     Reuse %
 
 Request 4 can reuse the first block. Its second block needs three slots. Request 2 goes to a different replica and has no local history. Request 6 ends exactly on a block boundary and needs its final token computed.
 
-You can also install the [release tarball](https://github.com/cutekillerxk/prefixcurve/releases/latest) with `npm install -g ./prefixcurve-0.1.1.tgz` and run `prefixcurve --help`.
+You can also install the [release tarball](https://github.com/cutekillerxk/prefixcurve/releases/latest) with `npm install -g ./prefixcurve-0.2.0.tgz` and run `prefixcurve --help`. To work offline without Node.js, download `prefixcurve.html`, disconnect and open the file in a browser. Choose **Open local trace → Fill example → Analyze trace** and enter a budget of 2 blocks to reproduce the first row.
 
 ## Use your own data
 
@@ -52,16 +52,19 @@ Write one request per line in arrival order. Use **one** representation througho
 
 ```sh
 node cli.mjs trace.jsonl --block-size 4 --capacity 512,1024,2048 --json
+node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --csv > curve.csv
 node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --min-reuse 25 --explain
 ```
 
+`--csv` exports aggregate counts at zero, each point where reuse changes and the requested budgets. It uses the same columns as the browser's CSV button. Use it separately from `--json` and `--explain`.
+
 The two five-token records above share four tokens at block size 4, so the gate passes at 40%. At block size 16 neither row has a complete block. Use `-` for stdin. `--explain` and the optional CI gate use the first capacity. The gate checks the unrounded percentage of all input tokens reused. Exit codes are `0` for success, `1` below budget and `2` for invalid input. Compare like-for-like traces before treating a change as a regression.
 
-**Privacy.** Token IDs can expose prompt content. The browser reads local input in a worker. Only static assets and demo data are fetched. CLI output omits IDs and raw prompts. Review derived counts and request lengths before sharing. Browser limits are 32 MiB, 250,000 requests, 400,000 full-block visits and 30 seconds. The CLI reads line by line and retains an index in RAM.
+**Privacy.** Token IDs can expose prompt content. The browser reads the file locally and transfers the bytes to a worker for analysis. Only static assets and demo data are fetched. CLI output omits IDs and raw prompts. Review derived counts and request lengths before sharing. Browser limits are 32 MiB, 250,000 requests, 400,000 full-block visits and 30 seconds. The CLI reads line by line and retains an index in RAM.
 
 ## Verify and contribute
 
-For the optional browser checks, run `npm ci` followed by `npm run test:browser` on a machine with Chrome installed. The CLI, calculation tests and static build also run without installing any packages.
+After `npm ci --ignore-scripts`, `npm run offline` builds `build/prefixcurve.html`. Run `npm run test:browser` with Chrome installed to test both builds, including a network-disabled import and a byte comparison of the CSV exports. The CLI, calculation tests and static build also run without installing any packages.
 
 ```sh
 npm test

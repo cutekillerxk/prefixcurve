@@ -20,6 +20,16 @@ test('explain and CI gate use first capacity and never emit input IDs', () => {
   assert.equal(run(['-', '--capacity', '1', '--min-reuse', '47'], input).status, 0);
 });
 
+test('CSV includes capacity breakpoints plus selected budgets and no sensitive values', () => {
+  const input = '{"hash_ids":["private"],"input_length":17,"namespace":"secret"}\n'.repeat(2);
+  const result = run(['-', '--csv', '--capacity', '2,9,9'], input);
+  assert.equal(result.status, 0);
+  assert.doesNotMatch(result.stdout, /secret|private/);
+  const rows = result.stdout.trim().split(/\r?\n/).slice(1).map(row => row.split(',').map(Number));
+  assert.deepEqual(rows.map(r => [r[0], r[4]]), [[0,0], [1,16], [2,16], [9,16]]);
+  for (const flag of ['--json', '--explain']) assert.equal(run(['-', '--csv', flag], input).status, 2);
+});
+
 test('human report, help and invalid inputs have distinct outcomes', () => {
   const result = run(['examples/small.jsonl', '--block-size', '4', '--explain', '--capacity', '2,3']);
   assert.equal(result.status, 0);
