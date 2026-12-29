@@ -4,7 +4,7 @@
 
 [打开中文版演示](https://cutekillerxk.github.io/prefixcurve/?lang=zh) · [下载离线 HTML](https://github.com/cutekillerxk/prefixcurve/releases/latest/download/prefixcurve.html) · [English](README.md) · [计算模型](docs/model.md) · [复现实验](docs/benchmark.md)
 
-[把工单编号换个位置](https://cutekillerxk.github.io/prefixcurve/?lang=zh#chat)。8 条虚构请求，输入总量同为 792 个 token。每块 16 个 token，保留 4 块时，编号放在固定说明前只能复用 0 个 token，放在说明后能复用 448 个。可以在网页上改变块长和预算，观察原因。
+[把工单编号换个位置](https://cutekillerxk.github.io/prefixcurve/?lang=zh#chat)。8 条虚构请求，输入总量同为 792 个 token。每块 16 个 token，单个副本有 8 个可用块时，编号放在说明前只能复用 0 个 token，放在说明后能复用 448 个。需要保留的公共前缀仅有 4 块，最长请求则需要 7 个位置才能完成预填充。
 
 [![交互式容量曲线与相同总预算下的路由比较](docs/profiler-zh.png)](https://cutekillerxk.github.io/prefixcurve/?lang=zh)
 
@@ -31,6 +31,18 @@ node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --explain
 ```
 
 共 6 次请求、45 个输入 token。每副本 2 块时可复用 8 个，增加到 3 块时可复用 12 个。查看第 4 次请求，会看到第 2 个块需要至少 3 个缓存位。第 2 次请求换了副本，第 6 次请求则因为要重算末尾 token 而达到查找上限。
+
+## 两个位置为什么存不住两个前缀？
+
+[逐步查看三条 17 个 token 的请求](https://cutekillerxk.github.io/prefixcurve/?lang=zh#pool)。按 A、B、A 的顺序输入，每块 16 个 token。只考虑完整前缀的保留时，第三条可复用 16 个 token。实际分配两个可用位置做串行预填充时，B 多出的一个 token 会挤掉 A，最终只复用 0 个。把可用位置增至 3 个，两个结果就一致了。
+
+```sh
+node cli.mjs examples/partial.jsonl --capacity 2 --check-pool --explain
+```
+
+`--check-pool` 需要用 `--capacity` 指定单个正整数，表示每个副本的可用位置数，已扣除保留空块。它会给出两种计算首次出现差异的请求编号。此时 `--min-reuse` 按预填充结果判断。单条输入放不下会返回 2。该模式不支持 CSV 或 GiB 换算。详见[计算假设与 vLLM 对照实验](docs/pool.md)。
+
+把 Mooncake 的 39,632 条记录按三种容量逐条重放，预填充模拟在 **118,896 次比较**中都与 vLLM 0.36.0 的缓存管理器一致。只按完整前缀保留计算的曲线有 31 次结果不同。公开轨迹只提供块标识，[实验](docs/pool.md#what-changed-on-the-three-mooncake-traces)用占位 token 保留完整块的前缀关系，每次只处理一条请求。
 
 ## 定位两条请求从哪里开始不同
 
@@ -65,7 +77,7 @@ python scripts/verify_chat.py .cache/qwen25
 - `--route recorded` 按 `replica` 记录路由，省略副本时默认为 0。`--route pooled` 合并缓存，`--route 4` 用四副本轮询。容量参数指每个副本的块数。
 - 用 `--kv-layout qwen2.5-7b --kv-gib 8` 替代 `--capacity`。布局也可选 `qwen3-8b` 或本地 `config.json` 路径。限普通全注意力、K/V 等维的 Llama、Qwen2、Qwen3 文本配置。滑动窗口、混合注意力、MLA、量化 KV、跨卡分片请直接使用运行时块数。
 - `--json` 输出机器可读报告。`--explain` 和 `--min-reuse 25` 都使用第一个容量。复用率低于 25% 时示例门槛返回退出码 1，输入错误返回 2，正常返回 0。
-- `node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --csv > curve.csv` 导出零容量、每个复用率变化点和指定容量的汇总数据。列与网页导出一致。`--csv` 不能和 `--json`、`--compare` 或 `--explain` 同时使用。
+- `node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --csv > curve.csv` 导出零容量、每个复用率变化点和指定容量的汇总数据。列与网页导出一致。`--csv` 不能和 `--json`、`--compare`、`--check-pool` 或 `--explain` 同时使用。
 
 将上面两行保存为 `trace.jsonl`，执行 `node cli.mjs trace.jsonl --block-size 4 --capacity 512 --min-reuse 25`，共 10 个 token，其中 4 个复用，40% 通过门槛。若每块为 16 个 token，两行都不足整块。
 

@@ -4,7 +4,7 @@
 
 [Open the interactive profiler](https://cutekillerxk.github.io/prefixcurve/) · [Offline HTML](https://github.com/cutekillerxk/prefixcurve/releases/latest/download/prefixcurve.html) · [中文](README.zh-CN.md) · [Model and limits](docs/model.md) · [Reproduce the benchmark](docs/benchmark.md)
 
-[Move one ticket ID in eight prompts](https://cutekillerxk.github.io/prefixcurve/#chat). Both runs have 792 input tokens. Putting a different ID before the instructions gives zero reuse at 16 tokens per block. Putting it after them gives 448 reused tokens with room for four blocks. Change the budget and block size in the browser to see why.
+[Move one ticket ID in eight prompts](https://cutekillerxk.github.io/prefixcurve/#chat). Both runs have 792 input tokens. Putting a different ID before the instructions gives zero reuse at 16 tokens per block. Putting it after them gives 448 reused tokens in an eight-slot pool. Four blocks store the shared prefix, and the largest prefill takes seven slots. Change the budget and block size in the browser to see why.
 
 [![Interactive cache sizing curve, token breakdown and equal-budget routing comparison](docs/profiler.png)](https://cutekillerxk.github.io/prefixcurve/)
 
@@ -38,7 +38,19 @@ Blocks/replica    Reused tokens    Capacity misses     Reuse %
 
 Request 4 can reuse the first block. Its second block needs three slots. Request 2 goes to a different replica and has no local history. Request 6 ends exactly on a block boundary and needs its final token computed.
 
-You can also install the [release tarball](https://github.com/cutekillerxk/prefixcurve/releases/latest) with `npm install -g ./prefixcurve-0.4.0.tgz` and run `prefixcurve --help`. To work offline without Node.js, download `prefixcurve.html`, disconnect and open the file in a browser. Choose **Open local trace → Fill example → Analyze trace** and enter a budget of 2 blocks to reproduce the first row.
+You can also install the [release tarball](https://github.com/cutekillerxk/prefixcurve/releases/latest) with `npm install -g ./prefixcurve-0.5.0.tgz` and run `prefixcurve --help`. To work offline without Node.js, download `prefixcurve.html`, disconnect and open the file in a browser. Choose **Open local trace → Fill example → Analyze trace** and enter a budget of 2 blocks to reproduce the first row.
+
+## Will the whole prefill fit?
+
+[Follow three 17-token prompts](https://cutekillerxk.github.io/prefixcurve/#pool) through a two-slot pool. A and B each leave one reusable 16-token block. The LRU curve predicts a hit when A returns. In a serial prefill, B's extra token takes the other slot and evicts A. The pool reuses **0 of 51 tokens**. Give it a third slot and it reuses 16.
+
+```sh
+node cli.mjs examples/partial.jsonl --capacity 2 --check-pool --explain
+```
+
+Use `--check-pool` with one positive number of usable slots per replica. The report compares both models and locates the first request that differs. In this mode `--min-reuse` gates the pool. An input too large for the pool exits 2. [Assumptions and a CPU comparison with vLLM](docs/pool.md).
+
+On 39,632 Mooncake records replayed at three budgets, the pool matched vLLM 0.36.0's cache manager on **118,896 of 118,896** per-request token counts. The curve differed on 31. The [comparison](docs/pool.md#what-changed-on-the-three-mooncake-traces) uses placeholder tokens preserving full-block identity and runs one prefill at a time.
 
 ## Compare two requests
 
@@ -75,7 +87,7 @@ node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --min-reuse 25 --explain
 node cli.mjs trace.jsonl --block-size 4 --kv-layout qwen2.5-7b --kv-gib 8 --json
 ```
 
-`--csv` exports aggregate counts at zero, each point where reuse changes and the requested budgets. It uses the same columns as the browser's CSV button. Use it separately from `--json`, `--compare` and `--explain`.
+`--csv` exports aggregate counts at zero, each point where reuse changes and the requested budgets. It uses the same columns as the browser's CSV button. Use it separately from `--json`, `--compare`, `--check-pool` and `--explain`.
 
 The two five-token records above share four tokens at block size 4, so the gate passes at 40%. At block size 16 neither row has a complete block. Use `-` for stdin. `--explain` and the optional CI gate use the first capacity. The gate checks the unrounded percentage of all input tokens reused. Exit codes are `0` for success, `1` below budget and `2` for invalid input. Compare like-for-like traces before treating a change as a regression.
 

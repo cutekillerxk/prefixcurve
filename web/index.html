@@ -101,6 +101,10 @@
     </table>
     <p data-t="fair">Each route splits the same total equally. Any remainder stays idle. The model compares prompt reuse only.</p>
   </section>
+  <section class="pool-link">
+    <p data-t="poolPitch">A 17-token prompt can occupy two slots but leave only one reusable block.</p>
+    <button class="plain" id="openPool" data-t="poolPlay">Trace the evictions →</button>
+  </section>
   <footer>
     <p data-t="foot">Serial LRU replay · Full blocks only · No timing prediction</p>
     <a data-t="offline" href="https://github.com/cutekillerxk/prefixcurve/releases/latest/download/prefixcurve.html">Download offline HTML ↓</a>
@@ -128,7 +132,7 @@
     <label><span data-t="chatBlock">Tokens per block</span><select id="chatBlock">
       <option>8</option><option selected>16</option><option>32</option><option>64</option><option>128</option>
     </select></label>
-    <label><span data-t="chatLimit">KV budget in tokens</span><select id="chatLimit">
+    <label><span data-t="chatLimit">Retention in tokens</span><select id="chatLimit">
       <option>0</option><option>16</option><option>32</option><option>64</option><option selected>128</option>
     </select></label>
   </div>
@@ -136,6 +140,33 @@
   <p id="chatConclusion"></p>
   <p class="chat-model" data-t="chatModel">One replica, serial LRU. Tokenized with Qwen2.5-7B-Instruct. This example does not evaluate response quality or speed.</p>
   <a href="https://github.com/cutekillerxk/prefixcurve/blob/main/docs/chat.md" data-t="chatRun" target="_blank" rel="noopener noreferrer">See both prompts and reproduce the test ↗</a>
+</dialog>
+<dialog id="pool" aria-labelledby="poolTitle">
+  <div class="dialog-heading"><h2 id="poolTitle" data-t="poolTitle">Where did the first block go?</h2><button class="close plain" aria-label="Close">×</button></div>
+  <p data-t="poolIntro">A and B each represent a different 16-token prefix. Follow the slots in a single replica as each request finishes.</p>
+  <div class="chat-params">
+    <label><span data-t="poolCase">Request pattern</span><select id="poolCase">
+      <option value="partial" data-t="poolPartial">Partial tail</option>
+      <option value="copies" data-t="poolCopies">Duplicate copy</option>
+      <option value="aligned" data-t="poolAligned">Aligned first pair</option>
+    </select></label>
+    <label><span data-t="poolSlots">Usable slots</span><select id="poolSlots">
+      <option>2</option><option>3</option>
+    </select></label>
+  </div>
+  <table>
+    <thead><tr><th data-t="poolRequest" scope="col">Request</th><th scope="col" data-t="poolOrder">After release</th><th scope="col" data-t="poolHits">Reused</th></tr></thead>
+    <tbody id="poolSteps"></tbody>
+  </table>
+  <p class="pool-key" data-t="poolKey">+1 adds one token. The leftmost slot is next to be overwritten.</p>
+  <div aria-live="polite" aria-atomic="true">
+    <div class="pool-counts">
+      <div><span data-t="poolIdeal">LRU curve</span><strong id="poolLru"></strong></div>
+      <div><span data-t="poolPhysical">Serial prefill</span><strong id="poolReplay"></strong></div>
+    </div>
+    <p id="poolReason"></p>
+  </div>
+  <a href="https://github.com/cutekillerxk/prefixcurve/blob/main/docs/pool.md" data-t="poolRun" target="_blank" rel="noopener noreferrer">Run the CLI and compare with vLLM ↗</a>
 </dialog>
 <dialog id="memory" aria-labelledby="memoryTitle">
   <div class="dialog-heading"><h2 id="memoryTitle" data-t="memoryTitle">KV memory to blocks</h2><button class="close plain" aria-label="Close">×</button></div>

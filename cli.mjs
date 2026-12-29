@@ -12,13 +12,14 @@ const help = `Usage: prefixcurve <trace.jsonl | -> [options]
   --kv-layout LAYOUT   qwen2.5-7b, qwen3-8b or a local uniform-attention config.json
   --kv-gib GIB         Raw 16-bit KV GiB per replica. Requires --kv-layout, replaces --capacity
   --capacity A,B,C     Per-replica block counts (default 128,1024,8192)
+  --check-pool         Replay serial prefill with --capacity N usable slots per replica
   --route MODE         recorded, pooled, or a round-robin replica count
   --explain            Per-request first stop at the first requested capacity
   --compare A,B        Compare two 1-based token requests, reference first (no raw IDs)
   --tokenizer DIR      Text chat or chat Batch JSONL, local tokenizer (optional Python)
   --json               Machine-readable report (omits all trace values and IDs)
   --csv                Every curve breakpoint plus the selected budgets (no --explain)
-  --min-reuse PCT      Exit 1 below this % of all input at the first capacity
+  --min-reuse PCT      Gate the first LRU budget, or the pool with --check-pool
 
 Example: prefixcurve examples/small.jsonl --block-size 4 --capacity 2,3 --explain
 Exit codes: 0 success, 1 budget missed, 2 invalid input. See README for the model.`;
@@ -31,12 +32,13 @@ function integer(s, label, min = 0) {
 async function run(args) {
   if (args.includes('--help') || args.includes('-h')) return console.log(help);
   const opts = { route: 'recorded', blockSize: 16 };
-  let path, json, csv, min, capacities, layout, gib, kv, pair, tokenizer;
+  let path, json, csv, min, capacities, layout, gib, kv, pair, tokenizer, checkPool;
   const rows = [];
   for (let i = 0; i < args.length; i++) {
     switch (args[i]) {
       case '--json': json = true; break;
       case '--csv': csv = true; break;
+      case '--check-pool': checkPool = true; break;
       case '--explain': opts.onRow = row => rows.push(row); break;
       case '--compare': {
         const values = (args[++i] ?? '').split(',').map(s => integer(s, 'request number', 1));
@@ -75,6 +77,12 @@ async function run(args) {
     }
   }
   if (!path) throw new Error('Expected JSONL path or - for stdin. See --help.');
+  if (checkPool) {
+    if (capacities?.length !== 1 || !capacities[0] || csv) {
+      throw new Error('Use --check-pool with a single positive --capacity N and without --csv.');
+    }
+    opts.poolCapacity = capacities[0];
+  }
   if (csv && (json || opts.onRow || pair)) throw new Error('Use --csv without --json, --compare or --explain.');
   if (layout !== undefined || gib !== undefined) {
     if (!layout || !gib || capacities) throw new Error('Pair --kv-layout and --kv-gib without --capacity.');
@@ -111,7 +119,7 @@ async function run(args) {
   const { curve, ...summary } = profile;
   const points = capacities.map(n => measure(profile, n));
   const at95 = minimumFor(profile, .95);
-  const failed = min !== undefined && points[0].reusePercent < min;
+  const failed = min !== undefined && (profile.pool ?? points[0]).reusePercent < min;
   if (csv) {
     process.stdout.write(curveCsv(profile, capacities));
   } else if (json) {
@@ -119,7 +127,7 @@ async function run(args) {
       ...summary, blocksFor95PctOfReusable: at95, points, kv, comparison,
       inputFormat: tokenizer ? 'local_text_chat' : undefined,
       requestsAtFirstCapacity: opts.onRow ? rows : undefined,
-      gate: min === undefined ? undefined : { minimumPercent: min, passed: !failed },
+      gate: min === undefined ? undefined : { minimumPercent: min, passed: !failed, ...(checkPool && { metric: 'pool' }) },
     }, null, 2));
   } else {
     if (tokenizer) console.log('Local text chat template · generation prompt enabled · verify against serving tokens');
@@ -132,6 +140,14 @@ async function run(args) {
         .map((v, i) => String(v).padStart([14, 17, 19, 12][i])).join(''));
     }
     console.log(`95% of locally reusable tokens: ${at95} blocks/replica (LRU model)`);
+    if (checkPool) {
+      const x = profile.pool;
+      console.log(`Serial prefill · ${x.usableBlocksPerReplica} usable blocks/replica · ${x.reused} tokens reused (${x.reusePercent.toFixed(2)}%)`);
+      const d = x.firstDifference;
+      const first = d ? ` · first at #${d.request} (LRU ${d.lru} vs prefill ${d.prefill} tokens)` : '';
+      console.log(`Requests that differ from the LRU curve: ${x.differingRequests}${first}`);
+      console.log(`Largest prefill: ${x.maxBlocksNeeded} blocks · Partial tails: ${x.partialRequests} · Duplicate block writes: ${x.duplicateWrites}`);
+    }
     if (comparison) {
       const c = comparison;
       const diff = c.firstDifferenceToken == null ? 'identical' : `${c.firstDifferenceToken} (${c.difference})`;
@@ -143,9 +159,10 @@ async function run(args) {
       const f = r.first;
       const detail = f.block == null ? '' : ` at block ${f.block}`;
       const needed = f.minimumBlocks == null ? '' : ` (needs ${f.minimumBlocks} blocks)`;
-      console.log(`#${r.request}  ${r.reused}/${r.input}  ${f.reason}${detail}${needed}`);
+      const pool = r.pool ? `  | pool ${r.pool.reused}/${r.input} · ${r.pool.blocksNeeded} slots` : '';
+      console.log(`#${r.request}  ${r.reused}/${r.input}  ${f.reason}${detail}${needed}${pool}`);
     }
-    if (failed) console.error(`Below the ${min}% reuse budget at ${capacities[0]} blocks/replica.`);
+    if (failed) console.error(`Below the ${min}% ${checkPool ? 'prefill pool ' : ''}reuse budget at ${capacities[0]} blocks/replica.`);
   }
   if (failed) process.exitCode = 1;
 }

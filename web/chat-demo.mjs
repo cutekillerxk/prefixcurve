@@ -16,11 +16,12 @@ function draw() {
   const budget = +byId('chatLimit').value;
   const capacity = Math.floor(budget / blockSize);
   const boxes = [];
-  let longest = 0;
+  let longest = 0, largestPrefill = 0;
   for (const key of ['early', 'late']) {
     const profiler = createProfiler({ blockSize }), pair = createComparison([1, 2], blockSize);
     for (const [i, ids] of chats[key].entries()) {
       const row = { input_ids: ids };
+      largestPrefill = Math.max(largestPrefill, Math.ceil(ids.length / blockSize));
       profiler.push(row);
       pair.observe(i + 1, row);
     }
@@ -60,6 +61,11 @@ function draw() {
       ? l('Even the longer common prefix has only ' + longest + ' tokens. Try a smaller block.',
         '较长的公共前缀也只有 ' + longest + ' 个 token。试试减小块长。')
       : l('Whole blocks retained: ', '可保留的整块数为 ') + capacity + l('. ', '。') + explanation;
+  if (capacity < largestPrefill) {
+    byId('chatConclusion').textContent += l(
+      ' The longest prefill needs ' + largestPrefill + ' slots. This smaller budget models retention between requests only.',
+      '最长请求预填充需要 ' + largestPrefill + ' 个位置。此处较小的预算只模拟请求之间保留的完整块。');
+  }
 }
 
 export function openDemo() {

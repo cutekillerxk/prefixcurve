@@ -45,14 +45,23 @@ jobs:
           require: |
             cli.mjs
             lib/profile.mjs
+            lib/pool.mjs
             lib/kv.mjs
             lib/chat.mjs
             lib/compare.mjs
             scripts/chat_tokens.py
+            scripts/verify_vllm.py
+            web/chat-sample.mjs
+            docs/pool.md
+            docs/pool-cpu.txt
+            docs/pool-results.jsonl
             examples/chat-early.jsonl
             examples/chat-late.jsonl
             examples/small.jsonl
+            examples/partial.jsonl
+            examples/copies.jsonl
       - run: node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --min-reuse 17 --explain --compare 1,4
+      - run: node cli.mjs examples/partial.jsonl --check-pool --capacity 3 --min-reuse 30 --explain
 
   text-chat:
     runs-on: ubuntu-latest

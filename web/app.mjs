@@ -5,6 +5,7 @@ import { draw, extent, fromFraction, readPosition } from './plot.mjs';
 import { memoryTool } from './memory.mjs';
 import { readSelected } from './read-file.mjs';
 import { openDemo } from './chat-demo.mjs';
+import { openPool } from './pool-demo.mjs';
 
 const el = id => document.getElementById(id);
 const buttons = selector => [...document.querySelectorAll(selector)];
@@ -145,6 +146,7 @@ el('plot').onclick = e => { if (p) setCapacity(readPosition(e, scale)); };
 el('lang').onclick = () => { translate(true); display(); };
 el('how').onclick = () => el('method').showModal();
 el('openChat').onclick = openDemo;
+el('openPool').onclick = openPool;
 el('open').onclick = () => el('importer').showModal();
 for (const button of buttons('.close')) button.onclick = () => button.closest('dialog').close();
 function changedInput() {
@@ -258,4 +260,5 @@ if (params.has('lang') && (params.get('lang') === 'zh') !== document.documentEle
 select(dataset, route).then(() => {
   if (location.hash === '#memory' && p && !document.querySelector('dialog[open]')) el('convert').click();
   if (location.hash === '#chat' && !document.querySelector('dialog[open]')) openDemo();
+  if (location.hash === '#pool' && !document.querySelector('dialog[open]')) openPool();
 });

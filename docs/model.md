@@ -1,5 +1,7 @@
 # What PrefixCurve counts
 
+This page describes the default distinct-prefix curve. [Check a fixed prefill pool](pool.md) to also account for temporary tail slots, duplicate writes and the need to fit an entire prompt.
+
 A conventional LRU replay must run again at each budget. PrefixCurve records the exact minimum capacity that would have retained each eligible prefix block in one serial model. The resulting histogram answers every capacity query for the same routing and block size.
 
 ## Trace contract

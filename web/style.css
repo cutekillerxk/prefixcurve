@@ -141,6 +141,25 @@ textarea { resize: vertical; font-family: Consolas, monospace; font-size: 14px }
 #chat a { font-size: 14px }
 [hidden] { display: none !important }
 :lang(zh) { letter-spacing: normal }
+.pool-link { display: flex; justify-content: space-between; align-items: center; padding: 14px 5px 0; flex-wrap: wrap; gap: 6px 16px }
+.pool-link p, #pool .pool-key { color: var(--muted); line-height: 1.5; font-size: 14px }
+#openPool { color: #006852; text-decoration: underline; text-underline-offset: 4px }
+#pool { width: min(94vw, 560px) }
+#pool .chat-params { grid-template-columns: 1.4fr 1fr }
+#pool table { text-align: center; width: 100%; border-collapse: collapse; font-size: 14px }
+#pool thead th { color: var(--muted); font-weight: 500 }
+#pool th:first-child { text-align: left }
+#pool th:last-child, #pool td:last-child { text-align: right }
+#pool th, #pool td { padding: 9px 2px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums }
+#pool .slot { background: #dff3e9; color: #105a48; font-size: 14px; font-weight: 650; display: inline-block; width: 54px; padding: 6px 0; margin: 0 3px; border-radius: 6px; border: 1px solid transparent }
+#pool .slot.B { background: #e4ecff; color: #2d4678 }
+#pool .slot.empty { background: #fafbf9; color: var(--muted); border: 1px dashed #acb9b3; font-size: 13px; font-weight: 500 }
+#pool .pool-key { font-size: 13px; margin-top: 8px }
+.pool-counts { display: grid; grid-template-columns: 1fr 1fr; background: #f2f6f3; padding: 14px 17px; color: var(--muted); font-size: 13px; border-radius: 10px; text-align: center }
+.pool-counts strong { display: block; color: var(--ink); font-size: 19px; font-variant-numeric: tabular-nums; margin-top: 5px }
+.pool-counts div + div { border-left: 1px solid #ccd7d1 }
+.pool-counts div + div strong { color: #00654c }
+#pool a { font-size: 14px }
 @media(max-width: 970px) {
   .workspace { grid-template-columns: minmax(0,1fr) 290px; gap: 14px }
   .panel { padding: 20px }
@@ -179,6 +198,14 @@ textarea { resize: vertical; font-family: Consolas, monospace; font-size: 14px }
   footer { gap: 4px }
 }
 @media(max-width: 450px) {
+  #pool { padding: 16px }
+  #pool h2 { font-size: 20px }
+  #pool .slot { width: 38px; margin: 0 2px; font-size: 13px }
+  #pool .chat-params { gap: 9px }
+  #pool .chat-params select { padding: 8px 5px; font-size: 14px }
+  #pool table { font-size: 13px }
+  .pool-counts { padding: 11px 6px }
+  .pool-counts strong { font-size: 15px }
   #chat { padding: 16px }
   #chat h2 { font-size: 20px }
   #chat p { font-size: 14px }

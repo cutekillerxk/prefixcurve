@@ -17,6 +17,8 @@ In the second run, the next seven requests can each reuse four complete blocks. 
 
 The browser ships only pretokenized synthetic examples for this experiment. Both tokenizers below produced identical ID arrays for these prompts. Other text or models may differ. Reordering instructions can change model behavior. Keep trusted instructions separate from user input and evaluate answer quality independently. These numbers measure simulated input reuse.
 
+Four retained blocks capture all four shared blocks, but the longest prompt needs seven usable slots during prefill at this block size. [Replay the full allocation](pool.md) with `--capacity 8 --check-pool`. A smaller retention budget alone cannot determine whether the prompt fits.
+
 [![Ticket ID first versus instructions first, with a 128-token budget and 16-token blocks](chat.png)](https://cutekillerxk.github.io/prefixcurve/#chat)
 
 ## Run the two files
