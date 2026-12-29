@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+function run(args, input) {
+  return spawnSync(process.execPath, ['cli.mjs', ...args], {
+    cwd: fileURLToPath(new URL('../', import.meta.url)), encoding: 'utf8', input,
+  });
+}
+test('explain and CI gate use first capacity and never emit input IDs', () => {
+  const input = '{"hash_ids":["example-private"],"input_length":17,"model":"secret"}\n'.repeat(2);
+  const result = run(['-', '--capacity', '0,1', '--min-reuse', '1', '--explain', '--json'], input);
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.points[1].reused, 16);
+  assert.equal(report.requestsAtFirstCapacity[1].first.minimumBlocks, 1);
+  assert.equal(report.gate.passed, false);
+  assert.doesNotMatch(result.stdout, /secret|private/);
+  assert.equal(run(['-', '--capacity', '1', '--min-reuse', '47'], input).status, 0);
+});
+
+test('human report, help and invalid inputs have distinct outcomes', () => {
+  const result = run(['examples/small.jsonl', '--block-size', '4', '--explain', '--capacity', '2,3']);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /needs 3 blocks/);
+  assert.equal(run(['--help']).status, 0);
+  assert.equal(run(['missing-file.jsonl']).status, 2);
+  assert.equal(run(['-', '--capacity', '1,'], 'oops').status, 2);
+  const bad = run(['-'], 'this-is-sensitive');
+  assert.equal(bad.status, 2);
+  assert.doesNotMatch(bad.stderr, /sensitive/);
+});

@@ -1,0 +1,431 @@
+{
+  "revision": "3cca71daccf2a7afb8fe3f0295358f70e3a69fdb",
+  "results": [
+    {
+      "dataset": "conversation",
+      "schema": 1,
+      "route": "pooled",
+      "blockSize": 512,
+      "mode": "blocks",
+      "requests": 12031,
+      "replicas": 1,
+      "input": 144793823,
+      "tail": 3241695,
+      "cold": 87489024,
+      "remote": 0,
+      "reusable": 54063104,
+      "at95": 35421,
+      "points": [
+        {
+          "capacity": 0,
+          "reused": 0,
+          "capacityMiss": 54063104,
+          "remote": 0,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 0
+        },
+        {
+          "capacity": 128,
+          "reused": 6183936,
+          "capacityMiss": 47879168,
+          "remote": 0,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 4.270856222920504
+        },
+        {
+          "capacity": 1024,
+          "reused": 6673408,
+          "capacityMiss": 47389696,
+          "remote": 0,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 4.6089037928088965
+        },
+        {
+          "capacity": 8192,
+          "reused": 27846144,
+          "capacityMiss": 26216960,
+          "remote": 0,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 19.23158282794978
+        },
+        {
+          "capacity": 32768,
+          "reused": 50157056,
+          "capacityMiss": 3906048,
+          "remote": 0,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 34.64032854495457
+        },
+        {
+          "capacity": 262144,
+          "reused": 54063104,
+          "capacityMiss": 0,
+          "remote": 0,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 37.3379905854133
+        }
+      ]
+    },
+    {
+      "dataset": "conversation",
+      "schema": 1,
+      "route": 4,
+      "blockSize": 512,
+      "mode": "blocks",
+      "requests": 12031,
+      "replicas": 4,
+      "input": 144793823,
+      "tail": 3241695,
+      "cold": 87489024,
+      "remote": 25754624,
+      "reusable": 28308480,
+      "at95": 17984,
+      "points": [
+        {
+          "capacity": 0,
+          "reused": 0,
+          "capacityMiss": 28308480,
+          "remote": 25754624,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 0
+        },
+        {
+          "capacity": 128,
+          "reused": 6189056,
+          "capacityMiss": 22119424,
+          "remote": 25754624,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 4.2743922853670355
+        },
+        {
+          "capacity": 1024,
+          "reused": 8125440,
+          "capacityMiss": 20183040,
+          "remote": 25754624,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 5.611731102645173
+        },
+        {
+          "capacity": 8192,
+          "reused": 22016512,
+          "capacityMiss": 6291968,
+          "remote": 25754624,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 15.205422126329243
+        },
+        {
+          "capacity": 32768,
+          "reused": 28074496,
+          "capacityMiss": 233984,
+          "remote": 25754624,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 19.389291213065075
+        },
+        {
+          "capacity": 262144,
+          "reused": 28308480,
+          "capacityMiss": 0,
+          "remote": 25754624,
+          "cold": 87489024,
+          "tail": 3241695,
+          "reusePercent": 19.550889266871557
+        }
+      ]
+    },
+    {
+      "dataset": "toolagent",
+      "schema": 1,
+      "route": "pooled",
+      "blockSize": 512,
+      "mode": "blocks",
+      "requests": 23608,
+      "replicas": 1,
+      "input": 202940084,
+      "tail": 5303988,
+      "cold": 81894400,
+      "remote": 0,
+      "reusable": 115741696,
+      "at95": 20988,
+      "points": [
+        {
+          "capacity": 0,
+          "reused": 0,
+          "capacityMiss": 115741696,
+          "remote": 0,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 0
+        },
+        {
+          "capacity": 128,
+          "reused": 66053120,
+          "capacityMiss": 49688576,
+          "remote": 0,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 32.54808941539612
+        },
+        {
+          "capacity": 1024,
+          "reused": 71540224,
+          "capacityMiss": 44201472,
+          "remote": 0,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 35.25189434729908
+        },
+        {
+          "capacity": 8192,
+          "reused": 93978624,
+          "capacityMiss": 21763072,
+          "remote": 0,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 46.30855676594674
+        },
+        {
+          "capacity": 32768,
+          "reused": 114998784,
+          "capacityMiss": 742912,
+          "remote": 0,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 56.66637252402044
+        },
+        {
+          "capacity": 262144,
+          "reused": 115741696,
+          "capacityMiss": 0,
+          "remote": 0,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 57.03244707437886
+        }
+      ]
+    },
+    {
+      "dataset": "toolagent",
+      "schema": 1,
+      "route": 4,
+      "blockSize": 512,
+      "mode": "blocks",
+      "requests": 23608,
+      "replicas": 4,
+      "input": 202940084,
+      "tail": 5303988,
+      "cold": 81894400,
+      "remote": 23394816,
+      "reusable": 92346880,
+      "at95": 8266,
+      "points": [
+        {
+          "capacity": 0,
+          "reused": 0,
+          "capacityMiss": 92346880,
+          "remote": 23394816,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 0
+        },
+        {
+          "capacity": 128,
+          "reused": 65800192,
+          "capacityMiss": 26546688,
+          "remote": 23394816,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 32.423457556073544
+        },
+        {
+          "capacity": 1024,
+          "reused": 73042432,
+          "capacityMiss": 19304448,
+          "remote": 23394816,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 35.992116766838436
+        },
+        {
+          "capacity": 8192,
+          "reused": 87647744,
+          "capacityMiss": 4699136,
+          "remote": 23394816,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 43.18897591468426
+        },
+        {
+          "capacity": 32768,
+          "reused": 92211200,
+          "capacityMiss": 135680,
+          "remote": 23394816,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 45.43764749796792
+        },
+        {
+          "capacity": 262144,
+          "reused": 92346880,
+          "capacityMiss": 0,
+          "remote": 23394816,
+          "cold": 81894400,
+          "tail": 5303988,
+          "reusePercent": 45.504504669466876
+        }
+      ]
+    },
+    {
+      "dataset": "synthetic",
+      "schema": 1,
+      "route": "pooled",
+      "blockSize": 512,
+      "mode": "blocks",
+      "requests": 3993,
+      "replicas": 1,
+      "input": 61194628,
+      "tail": 838020,
+      "cold": 20553728,
+      "remote": 0,
+      "reusable": 39802880,
+      "at95": 23896,
+      "points": [
+        {
+          "capacity": 0,
+          "reused": 0,
+          "capacityMiss": 39802880,
+          "remote": 0,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 0
+        },
+        {
+          "capacity": 128,
+          "reused": 581120,
+          "capacityMiss": 39221760,
+          "remote": 0,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 0.9496258397060605
+        },
+        {
+          "capacity": 1024,
+          "reused": 5381632,
+          "capacityMiss": 34421248,
+          "remote": 0,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 8.794288282951896
+        },
+        {
+          "capacity": 8192,
+          "reused": 24142336,
+          "capacityMiss": 15660544,
+          "remote": 0,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 39.45172442260782
+        },
+        {
+          "capacity": 32768,
+          "reused": 39485952,
+          "capacityMiss": 316928,
+          "remote": 0,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 64.52519328984236
+        },
+        {
+          "capacity": 262144,
+          "reused": 39802880,
+          "capacityMiss": 0,
+          "remote": 0,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 65.04309495925034
+        }
+      ]
+    },
+    {
+      "dataset": "synthetic",
+      "schema": 1,
+      "route": 4,
+      "blockSize": 512,
+      "mode": "blocks",
+      "requests": 3993,
+      "replicas": 4,
+      "input": 61194628,
+      "tail": 838020,
+      "cold": 20553728,
+      "remote": 17084416,
+      "reusable": 22718464,
+      "at95": 12646,
+      "points": [
+        {
+          "capacity": 0,
+          "reused": 0,
+          "capacityMiss": 22718464,
+          "remote": 17084416,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 0
+        },
+        {
+          "capacity": 128,
+          "reused": 1085440,
+          "capacityMiss": 21633024,
+          "remote": 17084416,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 1.773750467116166
+        },
+        {
+          "capacity": 1024,
+          "reused": 4465664,
+          "capacityMiss": 18252800,
+          "remote": 17084416,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 7.297477157635471
+        },
+        {
+          "capacity": 8192,
+          "reused": 18673664,
+          "capacityMiss": 4044800,
+          "remote": 17084416,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 30.51520143238717
+        },
+        {
+          "capacity": 32768,
+          "reused": 22718464,
+          "capacityMiss": 0,
+          "remote": 17084416,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 37.12493194664081
+        },
+        {
+          "capacity": 262144,
+          "reused": 22718464,
+          "capacityMiss": 0,
+          "remote": 17084416,
+          "cold": 20553728,
+          "tail": 838020,
+          "reusePercent": 37.12493194664081
+        }
+      ]
+    }
+  ]
+}
