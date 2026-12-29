@@ -36,6 +36,8 @@ node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --explain
 
 [逐步查看三条 17 个 token 的请求](https://cutekillerxk.github.io/prefixcurve/?lang=zh#pool)。按 A、B、A 的顺序输入，每块 16 个 token。只考虑完整前缀的保留时，第三条可复用 16 个 token。实际分配两个可用位置做串行预填充时，B 多出的一个 token 会挤掉 A，最终只复用 0 个。把可用位置增至 3 个，两个结果就一致了。
 
+保持原来的容量还能命中吗？[只留两个位置，把 B 缩短一个 token](https://cutekillerxk.github.io/replay-notes/?lang=zh#cache/2/16)。B 不再需要临时块，第三条请求就能复用 16 个 token。
+
 ```sh
 node cli.mjs examples/partial.jsonl --capacity 2 --check-pool --explain
 ```

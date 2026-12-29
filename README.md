@@ -44,6 +44,8 @@ You can also install the [release tarball](https://github.com/cutekillerxk/prefi
 
 [Follow three 17-token prompts](https://cutekillerxk.github.io/prefixcurve/#pool) through a two-slot pool. A and B each leave one reusable 16-token block. The LRU curve predicts a hit when A returns. In a serial prefill, B's extra token takes the other slot and evicts A. The pool reuses **0 of 51 tokens**. Give it a third slot and it reuses 16.
 
+Can you recover the hit without adding memory? [Keep two slots and shorten B by one token](https://cutekillerxk.github.io/replay-notes/?lang=en#cache/2/16). B no longer needs a partial block. The last request reuses 16 tokens at the original capacity.
+
 ```sh
 node cli.mjs examples/partial.jsonl --capacity 2 --check-pool --explain
 ```
