@@ -1,0 +1,33 @@
+name: Report an unexpected result
+description: Share a small, reproducible case without exposing your data.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing PrefixCurve. Keep prompts, real token IDs, tenant names and private traces off public issues.
+  - type: input
+    id: version
+    attributes:
+      label: Version and environment
+      description: Release tag or commit, operating system and browser or CLI version.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Use synthetic integer IDs, the block size, routing mode and capacity.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
