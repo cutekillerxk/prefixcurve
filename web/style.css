@@ -73,7 +73,8 @@ select { height: 43px }
 #presets button:hover, #presets button[aria-pressed=true] { background: #e6f6ee; border-color: #75bca7; color: #00614c }
 .target { margin-top: 23px; border-top: 1px solid var(--line); padding-top: 20px; color: var(--muted); font-size: 14px; line-height: 1.4 }
 #set95 { margin-top: 2px; width: 100%; color: var(--green); font-size: 19px; font-weight: 650; letter-spacing: -.02em }
-#set95:hover { text-decoration: underline; text-underline-offset: 5px }
+#set95:enabled:hover { text-decoration: underline; text-underline-offset: 5px }
+#set95:disabled { cursor: default; opacity: 1; font-size: 15px; text-align: left }
 .breakdown { margin-top: 18px; padding: 23px 28px 25px }
 #stack { margin: 20px 0 16px; height: 16px; display: flex; overflow: hidden; border-radius: 4px }
 #stack div + div { border-left: 2px solid white }

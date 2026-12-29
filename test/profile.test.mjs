@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createProfiler, measure, minimumFor, profile } from '../lib/profile.mjs';
-import { replay } from './oracle.mjs';
+import { replay } from '../scripts/oracle.mjs';
 
 function analyze(rows, blockSize, options) {
   return profile(rows.map(r => JSON.stringify(r)).join('\r\n'), { blockSize, ...options });
@@ -60,6 +60,30 @@ test('incorrect inputs fail with location, never with trace text', () => {
   assert.throws(() => analyze([{ input_ids: [1, 2] }], 1, { maxBlocks: 1 }), /limit/);
   assert.throws(() => minimumFor({}, NaN));
   assert.throws(() => measure({}, -1));
+});
+
+test('invalid records cannot consume input, request or block budget after recovery', () => {
+  const p = createProfiler({ blockSize: 1, maxBlocks: 4, maxRequests: 2 });
+  const rows = [{ input_ids: [1, 2] }, { input_ids: [1, 3] }];
+  assert.throws(() => p.push({ hash_ids: [1], input_length: 1, replica: {} }));
+  p.push(rows[0]);
+  for (const k of ['model', 'namespace', 'cache_salt', 'lora_id', 'replica']) {
+    assert.throws(() => p.push({ input_ids: [3, 4], [k]: {} }));
+  }
+  assert.throws(() => p.push({ input_ids: [1, 2, 3] }), /Block limit/);
+  p.push(rows[1]);
+  assert.throws(() => p.push(rows[1]), /Request limit/);
+  assert.deepEqual(p.finish(), analyze(rows, 1));
+  assert.equal(measure(p.finish(), 5).reusePercent, 25);
+  assert.deepEqual(profile(rows.map(r => JSON.stringify(r)).join('\r'), { blockSize: 1 }), p.finish());
+});
+
+test('different orders must be compared at the same capacity', () => {
+  const one = { input_ids: [1, 2] }, two = { input_ids: [3, 4] };
+  const a = analyze([one, one, two], 1), b = analyze([one, two, one], 1);
+  assert.equal(measure(a, 1).reused, 1);
+  assert.equal(measure(b, 1).reused, 0);
+  assert.equal(measure(b, 3).reused, 1);
 });
 
 test('one-pass profiles match explicit LRU for 120 traces × 3 routings × 9 capacities', () => {

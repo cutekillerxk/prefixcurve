@@ -32,7 +32,7 @@ Blocks/replica    Reused tokens    Capacity misses     Reuse %
 
 Request 4 can reuse the first block. Its second block needs three slots. Request 2 goes to a different replica and has no local history. Request 6 ends exactly on a block boundary and needs its final token computed.
 
-You can also install the [release tarball](https://github.com/cutekillerxk/prefixcurve/releases/latest) with `npm install -g ./prefixcurve-0.1.0.tgz` and run `prefixcurve --help`.
+You can also install the [release tarball](https://github.com/cutekillerxk/prefixcurve/releases/latest) with `npm install -g ./prefixcurve-0.1.1.tgz` and run `prefixcurve --help`.
 
 ## Use your own data
 
@@ -49,15 +49,17 @@ Write one request per line in arrival order. Use **one** representation througho
 - `--route recorded` follows the trace, `--route pooled` combines replicas, and `--route 4` assigns requests round-robin. Capacities are **per replica**. The web app also compares equal total budgets.
 
 ```sh
-node cli.mjs trace.jsonl --block-size 16 --capacity 512,1024,2048 --json
-node cli.mjs trace.jsonl --block-size 16 --capacity 1024 --min-reuse 25 --explain
+node cli.mjs trace.jsonl --block-size 4 --capacity 512,1024,2048 --json
+node cli.mjs trace.jsonl --block-size 4 --capacity 1024 --min-reuse 25 --explain
 ```
 
-Use `-` for stdin. `--explain` and the optional CI gate use the first capacity. The gate checks the unrounded percentage of all input tokens reused. Exit codes are `0` for success, `1` below budget and `2` for invalid input. Compare like-for-like traces before treating a change as a regression.
+The two five-token records above share four tokens at block size 4, so the gate passes at 40%. At block size 16 neither row has a complete block. Use `-` for stdin. `--explain` and the optional CI gate use the first capacity. The gate checks the unrounded percentage of all input tokens reused. Exit codes are `0` for success, `1` below budget and `2` for invalid input. Compare like-for-like traces before treating a change as a regression.
 
-**Privacy.** Token IDs can expose prompt content. The browser reads local input in a worker. Only static assets and demo data are fetched. CLI output omits IDs and raw prompts. Review derived counts and request lengths before sharing. Browser limits are 32 MiB, 400,000 full-block visits and 30 seconds. The CLI reads line by line and retains an index in RAM.
+**Privacy.** Token IDs can expose prompt content. The browser reads local input in a worker. Only static assets and demo data are fetched. CLI output omits IDs and raw prompts. Review derived counts and request lengths before sharing. Browser limits are 32 MiB, 250,000 requests, 400,000 full-block visits and 30 seconds. The CLI reads line by line and retains an index in RAM.
 
 ## Verify and contribute
+
+For the optional browser checks, run `npm ci` followed by `npm run test:browser` on a machine with Chrome installed. The CLI, calculation tests and static build also run without installing any packages.
 
 ```sh
 npm test

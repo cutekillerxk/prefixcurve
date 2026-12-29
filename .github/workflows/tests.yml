@@ -28,5 +28,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
+      - if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: node scripts/browser.mjs
       - run: npm pack --dry-run
       - run: node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --min-reuse 17 --explain

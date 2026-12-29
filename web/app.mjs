@@ -6,6 +6,7 @@ import { draw, extent, fromFraction, readPosition } from './plot.mjs';
 const el = id => document.getElementById(id);
 const buttons = selector => [...document.querySelectorAll(selector)];
 const cache = new Map();
+let scale;
 let dataset = 'toolagent', route = 'pooled', capacity = 1024, p, local, generation = 0;
 const compact = n => Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n);
 
@@ -41,10 +42,14 @@ function display() {
   el('ceiling').textContent = l('Ceiling ', '上限 ') + (100 * p.reusable / p.input).toFixed(2) + '%';
   if (el('capacity').value !== String(capacity)) el('capacity').value = capacity;
   el('tokenCost').textContent = compact(capacity * p.blockSize) + ' tokens';
-  el('range').value = Math.min(1000, Math.log2(capacity + 1) / extent(p) * 1000);
+  el('range').value = Math.log2(capacity + 1) / scale * 1000;
   el('range').setAttribute('aria-valuetext', l(`${cap} blocks`, `${cap} 块`));
   for (const b of buttons('[data-value]')) b.setAttribute('aria-pressed', Number(b.dataset.value) === capacity);
-  el('threshold').textContent = fmt(minimumFor(p, .95)) + l(' blocks per replica', ' 块 / 副本');
+  el('set95').disabled = !p.reusable;
+  el('set95').lastElementChild.hidden = !p.reusable;
+  el('threshold').textContent = p.reusable
+    ? fmt(minimumFor(p, .95)) + l(' blocks per replica', ' 块 / 副本')
+    : l('No eligible repeat on this route', '当前路由没有可复用的历史前缀');
   el('total').textContent = fmt(p.input) + l(' tokens', ' 个 token');
   const bars = [], legend = [];
   for (const [id, label, hint] of categories()) {
@@ -67,7 +72,7 @@ function display() {
   }
   el('legend').replaceChildren(...legend);
   el('stack').replaceChildren(...bars);
-  draw(p, m);
+  draw(p, m, scale);
   compare();
 }
 
@@ -84,6 +89,7 @@ async function select(name, mode) {
     dataset = name;
     route = mode;
     p = name === 'local' ? local[mode] : cache.get(id);
+    scale = extent(p, capacity);
     el('notice').textContent = '';
     el('route').value = mode;
     el('route').querySelector('[value=recorded]').hidden = name !== 'local';
@@ -111,19 +117,20 @@ async function select(name, mode) {
 
 function setCapacity(value) {
   capacity = value;
+  if (p) scale = Math.max(scale, extent(p, capacity));
   display();
 }
 for (const b of buttons('[data-id]')) b.onclick = () => select(b.dataset.id,
   b.dataset.id === 'local' ? 'recorded' : route === 'recorded' ? 'pooled' : route);
 for (const b of buttons('[data-value]')) b.onclick = () => setCapacity(Number(b.dataset.value));
 el('route').onchange = () => select(dataset, el('route').value);
-el('range').oninput = e => { if (p) setCapacity(fromFraction(e.target.value / 1000, extent(p))); };
+el('range').oninput = e => { if (p) setCapacity(fromFraction(e.target.value / 1000, scale)); };
 el('capacity').oninput = e => {
   if (e.target.validity.valid) setCapacity(e.target.valueAsNumber);
 };
 el('capacity').onblur = () => { el('capacity').value = capacity; };
 el('set95').onclick = () => { if (p) setCapacity(minimumFor(p, .95)); };
-el('plot').onclick = e => { if (p) setCapacity(readPosition(e, p, capacity)); };
+el('plot').onclick = e => { if (p) setCapacity(readPosition(e, scale)); };
 el('lang').onclick = () => { translate(true); display(); };
 el('how').onclick = () => el('method').showModal();
 el('open').onclick = () => el('importer').showModal();
@@ -169,9 +176,8 @@ el('analyze').onclick = () => {
     if (data.error) return error(data.error);
     if (data.done) {
       local = profiles;
-      capacity = minimumFor(local.recorded, .5) || 1;
       el('importer').close();
-      select('local', 'recorded');
+      select('local', dataset === 'local' ? route : 'recorded');
     } else profiles[data.route] = data.result;
   };
   worker.postMessage({ file, text, blockSize });
@@ -192,7 +198,7 @@ el('save').onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 };
-new ResizeObserver(() => { if (p) draw(p, measure(p, capacity)); }).observe(el('chart'));
+new ResizeObserver(() => { if (p) draw(p, measure(p, capacity), scale); }).observe(el('chart'));
 translate();
 const params = new URLSearchParams(location.search);
 if (['toolagent','conversation','synthetic'].includes(params.get('trace'))) dataset = params.get('trace');

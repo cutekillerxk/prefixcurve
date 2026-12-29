@@ -1,18 +1,31 @@
 {
   "name": "prefixcurve",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "How much prompt reuse fits? Profile every LRU capacity in one pass over a token or Mooncake trace.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=20" },
-  "bin": { "prefixcurve": "cli.mjs" },
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "prefixcurve": "cli.mjs"
+  },
   "exports": "./lib/profile.mjs",
-  "files": ["cli.mjs", "lib", "examples", "README.zh-CN.md"],
+  "files": [
+    "cli.mjs",
+    "lib",
+    "examples",
+    "README.zh-CN.md"
+  ],
   "repository": "github:cutekillerxk/prefixcurve",
   "homepage": "https://cutekillerxk.github.io/prefixcurve/",
   "scripts": {
     "test": "node --test",
+    "test:browser": "npm run build && node scripts/browser.mjs",
     "build": "node scripts/build.mjs",
     "benchmark": "node scripts/mooncake.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
   }
 }

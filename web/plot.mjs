@@ -4,17 +4,19 @@ import { l, fmt } from './copy.mjs';
 const plot = document.getElementById('plot');
 const margin = 40;
 const short = n => n >= 1e6 ? +(n / 1e6).toFixed(1) + 'M' : n >= 10_000 ? Math.round(n / 1000) + 'k' : fmt(n);
-export function extent(p) {
-  return Math.ceil(Math.log2(Math.max(16, (p.curve.at(-1)?.[0] ?? 0) + 1)));
+export function extent(p, capacity = 0) {
+  // Always include all quick presets, even for a six-request local trace.
+  return Math.log2(Math.min(1e9 + 1, 2 ** Math.ceil(Math.log2(
+    Math.max(65536, (p.curve.at(-1)?.[0] ?? 0) + 1, capacity + 1)))));
 }
 export const fromFraction = (x, scale) => Math.round(2 ** (x * scale) - 1);
-export function readPosition(e, p, cap) {
+export function readPosition(e, scale) {
   const rect = plot.getBoundingClientRect();
   const f = (e.clientX - rect.left - margin) / (rect.width - margin - 18);
-  return fromFraction(Math.min(1, Math.max(0, f)), Math.max(extent(p), Math.ceil(Math.log2(1 + cap))));
+  return fromFraction(Math.min(1, Math.max(0, f)), scale);
 }
 
-export function draw(p, m) {
+export function draw(p, m, scale) {
   const w = plot.clientWidth, h = plot.clientHeight;
   if (w < 120 || h < 90) return;
   plot.setAttribute('viewBox', `0 0 ${w} ${h}`);
@@ -22,7 +24,6 @@ export function draw(p, m) {
     `At ${m.capacity} blocks, ${m.reusePercent.toFixed(2)}% of all input tokens are reused`,
     `每副本 ${m.capacity} 块，输入复用率 ${m.reusePercent.toFixed(2)}%`));
   const bottom = h - 25, right = w - 18, width = right - margin;
-  const scale = Math.max(extent(p), Math.ceil(Math.log2(1 + m.capacity)));
   const ceiling = p.reusable / p.input * 100;
   const max = Math.max(10, Math.ceil(ceiling / 10) * 10);
   const x = n => margin + Math.log2(n + 1) / scale * width;

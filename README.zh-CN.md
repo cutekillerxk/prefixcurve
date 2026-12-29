@@ -40,7 +40,9 @@ node cli.mjs examples/small.jsonl --block-size 4 --capacity 2,3 --explain
 - `--route recorded` 按 `replica` 记录路由，省略副本时默认为 0。`--route pooled` 合并缓存，`--route 4` 用四副本轮询。容量参数指每个副本的块数。
 - `--json` 输出机器可读报告。`--explain` 和 `--min-reuse 25` 都使用第一个容量。复用率低于 25% 时示例门槛返回退出码 1，输入错误返回 2，正常返回 0。
 
-**隐私**　token ID 可以还原原文。网页在本地 Worker 中完成计算，只请求静态文件及内置示例。命令行不回显原始 ID。分享统计结果前请检查请求长度等信息。网页限制为 32 MiB、40 万次完整块访问、30 秒。更大的文件请改用命令行，索引仍会占用内存。
+将上面两行保存为 `trace.jsonl`，执行 `node cli.mjs trace.jsonl --block-size 4 --capacity 512 --min-reuse 25`，共 10 个 token，其中 4 个复用，40% 通过门槛。若每块为 16 个 token，两行都不足整块。
+
+**隐私**　token ID 可以还原原文。网页在本地 Worker 中完成计算，只请求静态文件及内置示例。命令行不回显原始 ID。分享统计结果前请检查请求长度等信息。网页限制为 32 MiB、25 万条请求、40 万次完整块访问、30 秒。更大的文件请改用命令行，索引仍会占用内存。
 
 ## 核验
 
